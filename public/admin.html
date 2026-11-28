@@ -6,8 +6,8 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#f6f3ed">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
-  <link rel="stylesheet" href="/admin/admin.css?v=photo-manager-1">
-  <script src="/admin/admin.js?v=photo-manager-1" defer></script>
+  <link rel="stylesheet" href="/admin/admin.css?v=photo-manager-2">
+  <script src="/admin/admin.js?v=photo-manager-2" defer></script>
   <title>Admin | Yohana Gomes</title>
 </head>
 <body>
@@ -61,22 +61,24 @@
         <button class="primary-button" type="submit">Publicar v&#xED;deo <span>&#x2197;</span></button>
       </form>
       <div class="admin-divider" aria-hidden="true"></div>
-      <p class="intro media-intro">A galeria de fotografias aparece em uma p&#xE1;gina pr&#xF3;pria no site. Voc&#xEA; pode publicar at&#xE9; 10 fotos.</p>
+      <p class="intro media-intro">O portf&#xF3;lio do fot&#xF3;grafo parceiro aparece em uma p&#xE1;gina pr&#xF3;pria. A produ&#xE7;&#xE3;o fotogr&#xE1;fica &#xE9; cobrada &#xE0; parte e n&#xE3;o est&#xE1; inclu&#xED;da nos servi&#xE7;os de influ&#xEA;ncia ou UGC. Voc&#xEA; pode publicar at&#xE9; 10 fotos.</p>
       <section id="photo-library" class="video-library photo-library" hidden aria-label="Fotografias do site">
         <div class="video-library-heading"><p class="eyebrow">FOTOGRAFIAS DO SITE</p><span id="photo-count"></span></div>
         <div id="photo-list" class="video-list photo-list"></div>
       </section>
       <p id="photo-limit-note" class="video-limit-note" hidden>A galeria j&#xE1; tem 10 fotos. Remova uma para adicionar outra.</p>
       <form id="photo-upload-form" class="upload-box photo-upload-box">
-        <label for="photo-title">Legenda (opcional)</label>
-        <input id="photo-title" name="title" type="text" maxlength="100" placeholder="Ex.: Dias de mar e sol">
+        <label for="photo-title">T&#xED;tulo da foto</label>
+        <input id="photo-title" name="title" type="text" maxlength="100" placeholder="Ex.: Retratos na luz do fim da tarde" required>
+        <label for="photo-description">Descri&#xE7;&#xE3;o (opcional)</label>
+        <textarea id="photo-description" name="description" maxlength="300" rows="3" placeholder="Conte brevemente o conceito ou o servi&#xE7;o mostrado"></textarea>
         <label for="photo-file" class="file-label"><span class="upload-symbol">+</span><strong>Escolha sua foto</strong><small>JPG, PNG ou WebP · at&#xE9; 30 MB · m&#xE1;ximo de 10 fotos</small></label>
         <input id="photo-file" name="photo" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" required>
         <div id="selected-photo" class="selected-file" hidden></div>
         <progress id="photo-upload-progress" max="100" value="0" hidden></progress>
         <button class="primary-button" type="submit">Publicar foto <span>&#x2197;</span></button>
       </form>
-      <p class="storage-note">A senha fica protegida no armazenamento privado da Vercel, em formato de hash. O v&#xED;deo enviado passa a ser exibido publicamente no site.</p>
+      <p class="storage-note">A senha fica protegida no armazenamento privado da Vercel, em formato de hash. V&#xED;deos e fotos publicados ficam vis&#xED;veis no site.</p>
     </section>
 
     <dialog id="reset-dialog" class="reset-dialog">

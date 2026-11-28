@@ -15,7 +15,7 @@ export default {
       const list = Array.isArray(photos) ? photos.slice(0, MAX_PHOTOS) : [];
       const id = new URL(request.url).searchParams.get("id");
       if (!id) {
-        return json({ photos: list.map(({ id: photoId, title, name, updatedAt }) => ({ id: photoId, title, name, updatedAt })) });
+        return json({ photos: list.map(({ id: photoId, title, description, name, updatedAt }) => ({ id: photoId, title, description, name, updatedAt })) });
       }
       const photo = list.find((item) => item.id === id);
       if (!photo || !/^[A-Za-z0-9_-]{20,30}$/.test(photo.id)) return json({ error: "Foto não encontrada." }, 404);

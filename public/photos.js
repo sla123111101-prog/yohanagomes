@@ -26,14 +26,23 @@ function renderPhotos(photos) {
     figure.className = "photo-gallery-card";
     const image = document.createElement("img");
     image.src = `/api/photos?id=${encodeURIComponent(photo.id)}&v=${encodeURIComponent(photo.updatedAt || "")}`;
-    image.alt = photo.title ? `Yohana Gomes — ${photo.title}` : "Fotografia de Yohana Gomes";
+    image.alt = photo.title ? `${photo.title} — fotografia do portfólio` : "Fotografia do portfólio do fotógrafo parceiro";
     image.loading = "lazy";
     image.decoding = "async";
     image.addEventListener("error", () => figure.remove(), { once: true });
     figure.append(image);
-    if (photo.title) {
+    if (photo.title || photo.description) {
       const caption = document.createElement("figcaption");
-      caption.textContent = photo.title;
+      if (photo.title) {
+        const title = document.createElement("strong");
+        title.textContent = photo.title;
+        caption.append(title);
+      }
+      if (photo.description) {
+        const description = document.createElement("p");
+        description.textContent = photo.description;
+        caption.append(description);
+      }
       figure.append(caption);
     }
     gallery.append(figure);

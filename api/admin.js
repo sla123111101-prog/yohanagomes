@@ -340,14 +340,16 @@ async function handlePost(request, action) {
     const size = Number(body.size);
     const type = String(body.type || "").toLowerCase();
     const title = typeof body.title === "string" ? body.title.trim() : "";
+    const description = typeof body.description === "string" ? body.description.trim() : "";
     if (!Number.isSafeInteger(size) || size < 1 || size > MAX_PHOTO_SIZE) throw new ApiError(400, "A foto precisa ter até 30 MB.");
     if (!PHOTO_TYPES.has(type)) throw new ApiError(415, "Envie uma foto JPG, PNG ou WebP.");
-    if (title.length > 100) throw new ApiError(400, "A legenda deve ter até 100 caracteres.");
+    if (!title || title.length > 100) throw new ApiError(400, "Informe um título de até 100 caracteres para a foto.");
+    if (description.length > 300) throw new ApiError(400, "A descrição deve ter até 300 caracteres.");
     const oldUpload = await readJson(PHOTO_UPLOAD_PATH);
     if (oldUpload) await Promise.allSettled(Array.from({ length: oldUpload.chunkCount }, (_, i) => deleteBlob(photoChunkPath(oldUpload.id, i))));
     const upload = {
       id: randomBytes(18).toString("base64url"), size, type,
-      name: cleanFileName(body.name || "foto"), title,
+      name: cleanFileName(body.name || "foto"), title, description,
       chunkCount: Math.ceil(size / CHUNK_SIZE), expiresAt: Date.now() + SETUP_TTL_MS,
     };
     await writeJson(PHOTO_UPLOAD_PATH, upload);
@@ -367,7 +369,7 @@ async function handlePost(request, action) {
     }
     const photos = await readPhotos();
     if (photos.length >= MAX_PHOTOS) throw new ApiError(409, "O limite de 10 fotos foi atingido. Remova uma foto antes de concluir o envio.");
-    const photo = { id: pending.id, title: pending.title, size: pending.size, type: pending.type, name: pending.name, chunkCount: pending.chunkCount, updatedAt: new Date().toISOString() };
+    const photo = { id: pending.id, title: pending.title, description: pending.description, size: pending.size, type: pending.type, name: pending.name, chunkCount: pending.chunkCount, updatedAt: new Date().toISOString() };
     const updatedPhotos = [...photos, photo];
     await writeJson(PHOTOS_PATH, updatedPhotos);
     await deleteBlob(PHOTO_UPLOAD_PATH);

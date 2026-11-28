@@ -86,6 +86,7 @@ function renderDashboard(videos, setupConfigured = false, photos = currentPhotos
   const photoLibrary = document.querySelector("#photo-library");
   const photoList = document.querySelector("#photo-list");
   const photoTitle = document.querySelector("#photo-title");
+  const photoDescription = document.querySelector("#photo-description");
   const photoInput = document.querySelector("#photo-file");
   const photoButton = document.querySelector('#photo-upload-form button[type="submit"]');
   const photoLimitNote = document.querySelector("#photo-limit-note");
@@ -94,6 +95,7 @@ function renderDashboard(videos, setupConfigured = false, photos = currentPhotos
   document.querySelector("#photo-count").textContent = `${currentPhotos.length} / ${MAX_PHOTOS}`;
   photoLimitNote.hidden = !atPhotoLimit;
   photoTitle.disabled = atPhotoLimit;
+  photoDescription.disabled = atPhotoLimit;
   photoInput.disabled = atPhotoLimit;
   photoButton.disabled = atPhotoLimit;
   document.querySelector("#photo-upload-form .file-label").classList.toggle("disabled", atPhotoLimit);
@@ -110,7 +112,7 @@ function renderDashboard(videos, setupConfigured = false, photos = currentPhotos
     const title = document.createElement("strong");
     title.textContent = photo.title || photo.name;
     const detail = document.createElement("small");
-    detail.textContent = `${photo.name} · ${Math.max(1, Math.round(photo.size / 1024 / 1024))} MB`;
+    detail.textContent = `${photo.description ? `${photo.description} · ` : ""}${photo.name} · ${Math.max(1, Math.round(photo.size / 1024 / 1024))} MB`;
     const remove = document.createElement("button");
     remove.className = "quiet-button danger";
     remove.type = "button";
@@ -338,7 +340,14 @@ document.querySelector("#photo-upload-form").addEventListener("submit", async (e
   photoProgress.value = 0;
   try {
     const title = document.querySelector("#photo-title").value.trim();
-    const init = await post("photo-init", { title, name: file.name, type: mimeType, size: file.size });
+    const description = document.querySelector("#photo-description").value.trim();
+    if (!title) {
+      showNotice("Informe um título para esta foto.");
+      photoUploadButton.disabled = false;
+      photoProgress.hidden = true;
+      return;
+    }
+    const init = await post("photo-init", { title, description, name: file.name, type: mimeType, size: file.size });
     const totalChunks = Math.ceil(file.size / CHUNK_SIZE);
     for (let index = 0; index < totalChunks; index += 1) {
       const chunk = file.slice(index * CHUNK_SIZE, Math.min(file.size, (index + 1) * CHUNK_SIZE));
@@ -353,6 +362,7 @@ document.querySelector("#photo-upload-form").addEventListener("submit", async (e
     const result = await post("photo-complete", { uploadId: init.uploadId });
     photoInput.value = "";
     document.querySelector("#photo-title").value = "";
+    document.querySelector("#photo-description").value = "";
     selectedPhoto.hidden = true;
     photoProgress.hidden = true;
     renderDashboard(currentVideos, setupConfiguredNow, result.photos);
