@@ -21,11 +21,17 @@ PAINEL E VIDEOS
 - O envio e feito em partes menores que o limite de corpo das Vercel Functions.
 - Remova um video na lista do painel para liberar uma vaga.
 
+PAGINA DE FOTOGRAFIAS
+- A pagina publica fica em /fotografias no mesmo dominio do site.
+- No painel /admin, adicione ate 10 fotos JPG, PNG ou WebP (ate 30 MB cada); a legenda e opcional.
+- A galeria monta automaticamente as colunas conforme a quantidade de fotos cadastradas, sem cards vazios.
+- Para trocar uma imagem, remova-a no painel e envie a nova. As alteracoes aparecem na pagina publica.
+
 SEGURANCA
 - Ha uma unica conta predefinida para Yohana Gomes.
 - A senha e armazenada como hash scrypt com salt, nunca em texto puro.
 - O codigo de primeiro acesso fica apenas como variavel privada da Vercel.
-- Os dados da conta, sessoes, tentativas de login, manifesto e blocos de video ficam num Blob Store privado.
+- Os dados da conta, sessoes, tentativas de login, manifestos e arquivos de video/foto ficam num Blob Store privado. As imagens sao disponibilizadas publicamente somente pelo endpoint /api/photos.
 - O site serve os videos pelo endpoint /api/media com suporte a requisicoes parciais de video.
 
 MIGRACAO DO NETLIFY

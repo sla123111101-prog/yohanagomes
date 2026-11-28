@@ -10,11 +10,16 @@ const SETUP_TTL_MS = 2 * 60 * 60 * 1000;
 const CHUNK_SIZE = 3 * 1024 * 1024;
 const MAX_VIDEO_SIZE = 300 * 1024 * 1024;
 const MAX_VIDEOS = 10;
+const MAX_PHOTOS = 10;
+const MAX_PHOTO_SIZE = 30 * 1024 * 1024;
 const MIME_TYPES = new Set(["video/mp4", "video/webm", "video/quicktime"]);
+const PHOTO_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const ACCOUNT_PATH = "admin/owner-account.json";
 const VIDEOS_PATH = "admin/videos.json";
 const UPLOAD_PATH = "admin/active-upload.json";
 const SESSION_EPOCH_PATH = "admin/session-epoch.json";
+const PHOTOS_PATH = "admin/photos.json";
+const PHOTO_UPLOAD_PATH = "admin/photo-upload.json";
 
 class ApiError extends Error {
   constructor(status, message) {
@@ -130,6 +135,10 @@ function chunkPath(uploadId, index) {
   return `videos/chunks/${uploadId}/${index}.part`;
 }
 
+function photoChunkPath(uploadId, index) {
+  return `photos/chunks/${uploadId}/${index}.part`;
+}
+
 async function deleteChunks(uploadId, count) {
   if (!uploadId || !Number.isInteger(count)) return;
   for (let start = 0; start < count; start += 20) {
@@ -147,6 +156,11 @@ async function readVideos() {
   return legacyVideo ? [{ ...legacyVideo, title: legacyVideo.title || legacyVideo.name }] : [];
 }
 
+async function readPhotos() {
+  const photos = await readJson(PHOTOS_PATH);
+  return Array.isArray(photos) ? photos : [];
+}
+
 async function handleGet(request, action) {
   if (action === "public-status") {
     const videos = await readVideos();
@@ -161,7 +175,10 @@ async function handleGet(request, action) {
       setupConfigured: (process.env.ADMIN_SETUP_KEY || "").length >= 32,
       authenticated: Boolean(active),
     };
-    if (active) result.videos = await readVideos();
+    if (active) {
+      result.videos = await readVideos();
+      result.photos = await readPhotos();
+    }
     return json(result);
   }
   throw new ApiError(404, "Ação desconhecida.");
@@ -316,6 +333,59 @@ async function handlePost(request, action) {
     return json({ ok: true, videos: updatedVideos });
   }
 
+  if (action === "photo-init") {
+    await requireSession(request);
+    const photos = await readPhotos();
+    if (photos.length >= MAX_PHOTOS) throw new ApiError(409, "O limite de 10 fotos foi atingido. Remova uma foto para adicionar outra.");
+    const size = Number(body.size);
+    const type = String(body.type || "").toLowerCase();
+    const title = typeof body.title === "string" ? body.title.trim() : "";
+    if (!Number.isSafeInteger(size) || size < 1 || size > MAX_PHOTO_SIZE) throw new ApiError(400, "A foto precisa ter até 30 MB.");
+    if (!PHOTO_TYPES.has(type)) throw new ApiError(415, "Envie uma foto JPG, PNG ou WebP.");
+    if (title.length > 100) throw new ApiError(400, "A legenda deve ter até 100 caracteres.");
+    const oldUpload = await readJson(PHOTO_UPLOAD_PATH);
+    if (oldUpload) await Promise.allSettled(Array.from({ length: oldUpload.chunkCount }, (_, i) => deleteBlob(photoChunkPath(oldUpload.id, i))));
+    const upload = {
+      id: randomBytes(18).toString("base64url"), size, type,
+      name: cleanFileName(body.name || "foto"), title,
+      chunkCount: Math.ceil(size / CHUNK_SIZE), expiresAt: Date.now() + SETUP_TTL_MS,
+    };
+    await writeJson(PHOTO_UPLOAD_PATH, upload);
+    return json({ uploadId: upload.id, chunkSize: CHUNK_SIZE, chunkCount: upload.chunkCount });
+  }
+
+  if (action === "photo-complete") {
+    await requireSession(request);
+    const pending = await readJson(PHOTO_UPLOAD_PATH);
+    if (!pending || pending.id !== body.uploadId || pending.expiresAt <= Date.now()) throw new ApiError(400, "Este envio expirou. Selecione a foto novamente.");
+    for (let index = 0; index < pending.chunkCount; index += 1) {
+      const chunk = await readBlob(photoChunkPath(pending.id, index));
+      if (!chunk) throw new ApiError(400, "O envio ainda está incompleto. Tente selecionar a foto novamente.");
+      const bytes = Buffer.from(await new Response(chunk.stream).arrayBuffer());
+      const expectedSize = Math.min(CHUNK_SIZE, pending.size - index * CHUNK_SIZE);
+      if (bytes.byteLength !== expectedSize) throw new ApiError(400, "Um bloco da foto ficou incompleto. Selecione-a novamente.");
+    }
+    const photos = await readPhotos();
+    if (photos.length >= MAX_PHOTOS) throw new ApiError(409, "O limite de 10 fotos foi atingido. Remova uma foto antes de concluir o envio.");
+    const photo = { id: pending.id, title: pending.title, size: pending.size, type: pending.type, name: pending.name, chunkCount: pending.chunkCount, updatedAt: new Date().toISOString() };
+    const updatedPhotos = [...photos, photo];
+    await writeJson(PHOTOS_PATH, updatedPhotos);
+    await deleteBlob(PHOTO_UPLOAD_PATH);
+    return json({ ok: true, photos: updatedPhotos });
+  }
+
+  if (action === "photo-delete") {
+    await requireSession(request);
+    const photoId = typeof body.id === "string" ? body.id : "";
+    const photos = await readPhotos();
+    const photo = photos.find((item) => item.id === photoId);
+    if (!photo) throw new ApiError(404, "Esta foto não está mais na lista.");
+    const updatedPhotos = photos.filter((item) => item.id !== photoId);
+    await writeJson(PHOTOS_PATH, updatedPhotos);
+    await Promise.allSettled(Array.from({ length: photo.chunkCount }, (_, i) => deleteBlob(photoChunkPath(photo.id, i))));
+    return json({ ok: true, photos: updatedPhotos });
+  }
+
   throw new ApiError(404, "Ação desconhecida.");
 }
 
@@ -338,6 +408,21 @@ async function handleChunk(request, url) {
   return json({ ok: true, index });
 }
 
+async function handlePhotoChunk(request, url) {
+  await requireSession(request);
+  const uploadId = url.searchParams.get("uploadId") || "";
+  const index = Number(url.searchParams.get("index"));
+  if (!/^[A-Za-z0-9_-]{20,30}$/.test(uploadId) || !Number.isInteger(index)) throw new ApiError(400, "Bloco de foto inválido.");
+  const pending = await readJson(PHOTO_UPLOAD_PATH);
+  if (!pending || pending.id !== uploadId || pending.expiresAt <= Date.now()) throw new ApiError(400, "Este envio expirou. Selecione a foto novamente.");
+  if (index < 0 || index >= pending.chunkCount) throw new ApiError(400, "Bloco de foto inválido.");
+  const chunk = Buffer.from(await request.arrayBuffer());
+  const expectedSize = Math.min(CHUNK_SIZE, pending.size - index * CHUNK_SIZE);
+  if (chunk.byteLength !== expectedSize) throw new ApiError(400, "O tamanho de um bloco não confere.");
+  await writeBytes(photoChunkPath(uploadId, index), chunk);
+  return json({ ok: true, index });
+}
+
 export default {
   async fetch(request) {
     try {
@@ -346,6 +431,7 @@ export default {
       if (request.method === "GET") return await handleGet(request, action);
       if (request.method === "POST") return await handlePost(request, action);
       if (request.method === "PUT" && action === "video-chunk") return await handleChunk(request, url);
+      if (request.method === "PUT" && action === "photo-chunk") return await handlePhotoChunk(request, url);
       return json({ error: "Método não permitido." }, 405, { Allow: "GET, POST, PUT" });
     } catch (error) {
       if (error instanceof ApiError) return json({ error: error.message }, error.status);
