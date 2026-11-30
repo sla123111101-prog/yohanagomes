@@ -44,16 +44,16 @@
     </section>
 
     <section id="dashboard-panel" class="panel dashboard" hidden>
-      <div class="dashboard-top"><div><p class="eyebrow">PAINEL EXCLUSIVO</p><h1>Oi, Yohana.</h1></div><div class="dashboard-actions"><button id="reset-access-button" class="quiet-button" type="button" hidden>Reabrir primeiro acesso</button><button id="logout-button" class="quiet-button" type="button">Sair da conta</button></div></div>
-      <p class="intro">Adicione at&#xE9; 10 v&#xED;deos ao carrossel. Eles aparecem na mesma posi&#xE7;&#xE3;o do site e a visitante pode navegar pelas setas.</p>
-      <section id="video-library" class="video-library" hidden aria-label="Vídeos do carrossel">
+      <div class="dashboard-top"><div><p class="eyebrow">PAINEL EXCLUSIVO</p><h1>Oi, Yohana.</h1></div><div class="dashboard-actions"><button id="reset-access-button" class="quiet-button" type="button" hidden>Alterar senha</button><button id="logout-button" class="quiet-button" type="button">Sair da conta</button></div></div>
+      <p class="intro">Adicione at&#xE9; 10 v&#xED;deos ao site. Eles aparecem na página principal do site e o (a) visitante pode navegar por todos eles.</p>
+      <section id="video-library" class="video-library" hidden aria-label="Vídeos do site">
         <div class="video-library-heading"><p class="eyebrow">V&#xCD;DEOS DO SITE</p><span id="video-count"></span></div>
         <div id="video-list" class="video-list"></div>
       </section>
-      <p id="video-limit-note" class="video-limit-note" hidden>O carrossel j&#xE1; tem 10 v&#xED;deos. Remova um para adicionar outro.</p>
+      <p id="video-limit-note" class="video-limit-note" hidden>O site j&#xE1; tem 10 v&#xED;deos. Remova um para adicionar outro.</p>
       <form id="upload-form" class="upload-box">
         <label for="video-title">T&#xED;tulo deste v&#xED;deo</label>
-        <input id="video-title" name="title" type="text" maxlength="100" placeholder="Ex.: Um dia de surf com a Yohana" required>
+        <input id="video-title" name="title" type="text" maxlength="100" placeholder="Ex: Minhas unhas para o verão" required>
         <label for="video-file" class="file-label"><span class="upload-symbol">+</span><strong>Escolha seu v&#xED;deo</strong><small>MP4, WebM ou MOV · m&#xE1;ximo de 300 MB · at&#xE9; 10 v&#xED;deos</small></label>
         <input id="video-file" name="video" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" required>
         <div id="selected-file" class="selected-file" hidden></div>
@@ -61,7 +61,7 @@
         <button class="primary-button" type="submit">Publicar v&#xED;deo <span class="external-arrow" aria-hidden="true"></span></button>
       </form>
       <div class="admin-divider" aria-hidden="true"></div>
-      <p class="intro media-intro">Esta p&#xE1;gina mostra o trabalho do fot&#xF3;grafo parceiro. Nas campanhas com a Yohana, a produ&#xE7;&#xE3;o fotogr&#xE1;fica pode ser inclu&#xED;da no or&#xE7;amento. Cada posi&#xE7;&#xE3;o da galeria tem uma chamada e uma descri&#xE7;&#xE3;o exclusivas. Voc&#xEA; pode publicar at&#xE9; 10 fotos.</p>
+      <p class="intro media-intro">Esta p&#xE1;gina mostra o trabalho do fot&#xF3;grafo parceiro. Cada posi&#xE7;&#xE3;o da galeria tem uma chamada e uma descri&#xE7;&#xE3;o exclusivas. Voc&#xEA; pode publicar at&#xE9; 10 fotos.</p>
       <form id="photographer-profile-form" class="photographer-profile-form">
         <label for="photographer-instagram">Instagram do fot&#xF3;grafo</label>
         <div class="photographer-profile-controls"><input id="photographer-instagram" name="instagram" type="text" maxlength="120" placeholder="@perfil ou link do Instagram"><button class="quiet-button" type="submit">Salvar perfil</button></div>
@@ -79,7 +79,7 @@
         <progress id="photo-upload-progress" max="100" value="0" hidden></progress>
         <button class="primary-button" type="submit">Publicar foto <span class="external-arrow" aria-hidden="true"></span></button>
       </form>
-      <p class="storage-note">A senha fica protegida no armazenamento privado da Vercel, em formato de hash. V&#xED;deos e fotos publicados ficam vis&#xED;veis no site.</p>
+      <p class="storage-note">A senha fica protegida no armazenamento privado e criptografado em nuvem. V&#xED;deos e fotos publicados ficam vis&#xED;veis no site.</p>
     </section>
 
     <dialog id="reset-dialog" class="reset-dialog">
