@@ -20,6 +20,7 @@ const UPLOAD_PATH = "admin/active-upload.json";
 const SESSION_EPOCH_PATH = "admin/session-epoch.json";
 const PHOTOS_PATH = "admin/photos.json";
 const PHOTO_UPLOAD_PATH = "admin/photo-upload.json";
+const PHOTOGRAPHER_PROFILE_PATH = "admin/photographer-profile.json";
 
 class ApiError extends Error {
   constructor(status, message) {
@@ -131,6 +132,26 @@ function acceptedVideoType(type, filename) {
   return null;
 }
 
+function normalizeInstagramProfile(value) {
+  const input = typeof value === "string" ? value.trim() : "";
+  if (!input) return "";
+  let handle = input;
+  if (input.startsWith("@")) handle = input.slice(1);
+  else if (/^(https?:\/\/)?(www\.)?instagram\.com\//i.test(input)) {
+    try {
+      const url = new URL(/^https?:\/\//i.test(input) ? input : `https://${input}`);
+      if (!new Set(["instagram.com", "www.instagram.com"]).has(url.hostname.toLowerCase())) return null;
+      const parts = url.pathname.split("/").filter(Boolean);
+      if (parts.length !== 1) return null;
+      handle = parts[0].replace(/^@/, "");
+    } catch {
+      return null;
+    }
+  }
+  if (!/^[A-Za-z0-9._]{1,30}$/.test(handle)) return null;
+  return `https://www.instagram.com/${handle}/`;
+}
+
 function chunkPath(uploadId, index) {
   return `videos/chunks/${uploadId}/${index}.part`;
 }
@@ -158,7 +179,16 @@ async function readVideos() {
 
 async function readPhotos() {
   const photos = await readJson(PHOTOS_PATH);
-  return Array.isArray(photos) ? photos : [];
+  if (!Array.isArray(photos)) return [];
+  const used = new Set();
+  return photos.slice(0, MAX_PHOTOS).map((photo) => {
+    let slot = Number(photo.slot);
+    if (!Number.isInteger(slot) || slot < 1 || slot > MAX_PHOTOS || used.has(slot)) {
+      slot = Array.from({ length: MAX_PHOTOS }, (_, index) => index + 1).find((candidate) => !used.has(candidate));
+    }
+    used.add(slot);
+    return { ...photo, slot };
+  }).sort((left, right) => left.slot - right.slot);
 }
 
 async function handleGet(request, action) {
@@ -178,6 +208,7 @@ async function handleGet(request, action) {
     if (active) {
       result.videos = await readVideos();
       result.photos = await readPhotos();
+      result.photographerInstagram = (await readJson(PHOTOGRAPHER_PROFILE_PATH))?.instagram || "";
     }
     return json(result);
   }
@@ -264,6 +295,14 @@ async function handlePost(request, action) {
     });
   }
 
+  if (action === "photographer-profile-update") {
+    await requireSession(request);
+    const instagram = normalizeInstagramProfile(body.instagram);
+    if (instagram === null) throw new ApiError(400, "Informe um @ do Instagram ou um link de perfil válido.");
+    await writeJson(PHOTOGRAPHER_PROFILE_PATH, { instagram, updatedAt: new Date().toISOString() });
+    return json({ ok: true, instagram });
+  }
+
   if (action === "video-init") {
     await requireSession(request);
     const videos = await readVideos();
@@ -337,19 +376,21 @@ async function handlePost(request, action) {
     await requireSession(request);
     const photos = await readPhotos();
     if (photos.length >= MAX_PHOTOS) throw new ApiError(409, "O limite de 10 fotos foi atingido. Remova uma foto para adicionar outra.");
+    const usedSlots = new Set(photos.map((photo) => photo.slot));
+    const slot = Array.from({ length: MAX_PHOTOS }, (_, index) => index + 1).find((candidate) => !usedSlots.has(candidate));
     const size = Number(body.size);
     const type = String(body.type || "").toLowerCase();
     const title = typeof body.title === "string" ? body.title.trim() : "";
     const description = typeof body.description === "string" ? body.description.trim() : "";
     if (!Number.isSafeInteger(size) || size < 1 || size > MAX_PHOTO_SIZE) throw new ApiError(400, "A foto precisa ter até 30 MB.");
     if (!PHOTO_TYPES.has(type)) throw new ApiError(415, "Envie uma foto JPG, PNG ou WebP.");
-    if (!title || title.length > 100) throw new ApiError(400, "Informe um título de até 100 caracteres para a foto.");
+    if (title.length > 100) throw new ApiError(400, "O título pode ter até 100 caracteres.");
     if (description.length > 300) throw new ApiError(400, "A descrição deve ter até 300 caracteres.");
     const oldUpload = await readJson(PHOTO_UPLOAD_PATH);
     if (oldUpload) await Promise.allSettled(Array.from({ length: oldUpload.chunkCount }, (_, i) => deleteBlob(photoChunkPath(oldUpload.id, i))));
     const upload = {
       id: randomBytes(18).toString("base64url"), size, type,
-      name: cleanFileName(body.name || "foto"), title, description,
+      name: cleanFileName(body.name || "foto"), title, description, slot,
       chunkCount: Math.ceil(size / CHUNK_SIZE), expiresAt: Date.now() + SETUP_TTL_MS,
     };
     await writeJson(PHOTO_UPLOAD_PATH, upload);
@@ -369,7 +410,7 @@ async function handlePost(request, action) {
     }
     const photos = await readPhotos();
     if (photos.length >= MAX_PHOTOS) throw new ApiError(409, "O limite de 10 fotos foi atingido. Remova uma foto antes de concluir o envio.");
-    const photo = { id: pending.id, title: pending.title, description: pending.description, size: pending.size, type: pending.type, name: pending.name, chunkCount: pending.chunkCount, updatedAt: new Date().toISOString() };
+    const photo = { id: pending.id, title: pending.title, description: pending.description, slot: pending.slot, size: pending.size, type: pending.type, name: pending.name, chunkCount: pending.chunkCount, updatedAt: new Date().toISOString() };
     const updatedPhotos = [...photos, photo];
     await writeJson(PHOTOS_PATH, updatedPhotos);
     await deleteBlob(PHOTO_UPLOAD_PATH);

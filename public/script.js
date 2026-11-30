@@ -69,3 +69,16 @@ fetch('/api/admin?action=public-status', { cache: 'no-store' })
     showPresentationVideo(0);
   })
   .catch(() => {});
+
+const photoTeaser = document.querySelector('#photo-teaser-visual');
+const photoTeaserImage = document.querySelector('#photo-teaser-image');
+fetch('/api/photos', { cache: 'no-store' })
+  .then(response => response.ok ? response.json() : null)
+  .then(data => {
+    const photo = data?.photos?.[0];
+    if (!photo || !photoTeaser || !photoTeaserImage) return;
+    photoTeaserImage.src = `/api/photos?id=${encodeURIComponent(photo.id)}&v=${encodeURIComponent(photo.updatedAt || '')}`;
+    photoTeaserImage.addEventListener('error', () => { photoTeaser.hidden = true; }, { once: true });
+    photoTeaser.hidden = false;
+  })
+  .catch(() => {});

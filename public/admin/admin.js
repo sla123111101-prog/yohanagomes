@@ -11,6 +11,7 @@ const uploadButton = document.querySelector('#upload-form button[type="submit"]'
 let setupConfiguredNow = false;
 let currentPhotos = [];
 let currentVideos = [];
+let currentPhotographerInstagram = "";
 
 function showNotice(message, kind = "error") {
   notice.textContent = message;
@@ -42,13 +43,15 @@ async function post(action, data = {}) {
   });
 }
 
-function renderDashboard(videos, setupConfigured = false, photos = currentPhotos) {
+function renderDashboard(videos, setupConfigured = false, photos = currentPhotos, photographerInstagram = currentPhotographerInstagram) {
   const list = Array.isArray(videos) ? videos : (videos ? [videos] : []);
   currentVideos = list;
   setupConfiguredNow = setupConfigured;
   currentPhotos = Array.isArray(photos) ? photos : [];
+  currentPhotographerInstagram = photographerInstagram || "";
   showPanel("dashboard-panel");
   document.querySelector("#reset-access-button").hidden = !setupConfigured;
+  document.querySelector("#photographer-instagram").value = currentPhotographerInstagram;
   const library = document.querySelector("#video-library");
   const listElement = document.querySelector("#video-list");
   const titleInput = document.querySelector("#video-title");
@@ -85,8 +88,6 @@ function renderDashboard(videos, setupConfigured = false, photos = currentPhotos
 
   const photoLibrary = document.querySelector("#photo-library");
   const photoList = document.querySelector("#photo-list");
-  const photoTitle = document.querySelector("#photo-title");
-  const photoDescription = document.querySelector("#photo-description");
   const photoInput = document.querySelector("#photo-file");
   const photoButton = document.querySelector('#photo-upload-form button[type="submit"]');
   const photoLimitNote = document.querySelector("#photo-limit-note");
@@ -94,13 +95,11 @@ function renderDashboard(videos, setupConfigured = false, photos = currentPhotos
   photoLibrary.hidden = currentPhotos.length === 0;
   document.querySelector("#photo-count").textContent = `${currentPhotos.length} / ${MAX_PHOTOS}`;
   photoLimitNote.hidden = !atPhotoLimit;
-  photoTitle.disabled = atPhotoLimit;
-  photoDescription.disabled = atPhotoLimit;
   photoInput.disabled = atPhotoLimit;
   photoButton.disabled = atPhotoLimit;
   document.querySelector("#photo-upload-form .file-label").classList.toggle("disabled", atPhotoLimit);
   photoList.replaceChildren();
-  for (const photo of currentPhotos) {
+  for (const [index, photo] of currentPhotos.entries()) {
     const row = document.createElement("div");
     row.className = "video-list-item photo-list-item";
     const thumb = document.createElement("img");
@@ -110,9 +109,9 @@ function renderDashboard(videos, setupConfigured = false, photos = currentPhotos
     const copy = document.createElement("div");
     copy.className = "video-list-copy";
     const title = document.createElement("strong");
-    title.textContent = photo.title || photo.name;
+    title.textContent = `Fotografia ${String(photo.slot || index + 1).padStart(2, "0")}`;
     const detail = document.createElement("small");
-    detail.textContent = `${photo.description ? `${photo.description} · ` : ""}${photo.name} · ${Math.max(1, Math.round(photo.size / 1024 / 1024))} MB`;
+    detail.textContent = `${photo.name} · ${Math.max(1, Math.round(photo.size / 1024 / 1024))} MB`;
     const remove = document.createElement("button");
     remove.className = "quiet-button danger";
     remove.type = "button";
@@ -135,7 +134,7 @@ async function initialize() {
       }
       return;
     }
-    if (status.authenticated) renderDashboard(status.videos, status.setupConfigured, status.photos);
+    if (status.authenticated) renderDashboard(status.videos, status.setupConfigured, status.photos, status.photographerInstagram);
     else showPanel("login-panel");
   } catch {
     showPanel("login-panel");
@@ -215,6 +214,24 @@ document.querySelector("#reset-form").addEventListener("submit", async (event) =
   } catch (error) {
     resetNotice.textContent = error.message;
     resetNotice.hidden = false;
+  } finally {
+    button.disabled = false;
+  }
+});
+
+document.querySelector("#photographer-profile-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const input = document.querySelector("#photographer-instagram");
+  const button = event.currentTarget.querySelector('button[type="submit"]');
+  button.disabled = true;
+  clearNotice();
+  try {
+    const result = await post("photographer-profile-update", { instagram: input.value.trim() });
+    currentPhotographerInstagram = result.instagram;
+    input.value = result.instagram;
+    showNotice(result.instagram ? "Instagram do fotógrafo atualizado." : "Link do Instagram removido.", "success");
+  } catch (error) {
+    showNotice(error.message);
   } finally {
     button.disabled = false;
   }
@@ -339,15 +356,7 @@ document.querySelector("#photo-upload-form").addEventListener("submit", async (e
   photoProgress.hidden = false;
   photoProgress.value = 0;
   try {
-    const title = document.querySelector("#photo-title").value.trim();
-    const description = document.querySelector("#photo-description").value.trim();
-    if (!title) {
-      showNotice("Informe um título para esta foto.");
-      photoUploadButton.disabled = false;
-      photoProgress.hidden = true;
-      return;
-    }
-    const init = await post("photo-init", { title, description, name: file.name, type: mimeType, size: file.size });
+    const init = await post("photo-init", { name: file.name, type: mimeType, size: file.size });
     const totalChunks = Math.ceil(file.size / CHUNK_SIZE);
     for (let index = 0; index < totalChunks; index += 1) {
       const chunk = file.slice(index * CHUNK_SIZE, Math.min(file.size, (index + 1) * CHUNK_SIZE));
@@ -361,8 +370,6 @@ document.querySelector("#photo-upload-form").addEventListener("submit", async (e
     }
     const result = await post("photo-complete", { uploadId: init.uploadId });
     photoInput.value = "";
-    document.querySelector("#photo-title").value = "";
-    document.querySelector("#photo-description").value = "";
     selectedPhoto.hidden = true;
     photoProgress.hidden = true;
     renderDashboard(currentVideos, setupConfiguredNow, result.photos);

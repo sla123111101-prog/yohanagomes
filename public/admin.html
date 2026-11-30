@@ -6,8 +6,8 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#f6f3ed">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
-  <link rel="stylesheet" href="/admin/admin.css?v=photo-manager-2">
-  <script src="/admin/admin.js?v=photo-manager-2" defer></script>
+  <link rel="stylesheet" href="/admin/admin.css?v=photo-manager-4">
+  <script src="/admin/admin.js?v=photo-manager-4" defer></script>
   <title>Admin | Yohana Gomes</title>
 </head>
 <body>
@@ -61,17 +61,18 @@
         <button class="primary-button" type="submit">Publicar v&#xED;deo <span>&#x2197;</span></button>
       </form>
       <div class="admin-divider" aria-hidden="true"></div>
-      <p class="intro media-intro">O portf&#xF3;lio do fot&#xF3;grafo parceiro aparece em uma p&#xE1;gina pr&#xF3;pria. A fotografia pode integrar campanhas com a Yohana como servi&#xE7;o adicional; quando inclu&#xED;da, o investimento do fot&#xF3;grafo entra no or&#xE7;amento total do projeto. Voc&#xEA; pode publicar at&#xE9; 10 fotos.</p>
+      <p class="intro media-intro">Esta p&#xE1;gina mostra o trabalho do fot&#xF3;grafo parceiro. Nas campanhas com a Yohana, a produ&#xE7;&#xE3;o fotogr&#xE1;fica pode ser inclu&#xED;da no or&#xE7;amento. Cada posi&#xE7;&#xE3;o da galeria tem uma chamada e uma descri&#xE7;&#xE3;o exclusivas. Voc&#xEA; pode publicar at&#xE9; 10 fotos.</p>
+      <form id="photographer-profile-form" class="photographer-profile-form">
+        <label for="photographer-instagram">Instagram do fot&#xF3;grafo</label>
+        <div class="photographer-profile-controls"><input id="photographer-instagram" name="instagram" type="text" maxlength="120" placeholder="@perfil ou link do Instagram"><button class="quiet-button" type="submit">Salvar perfil</button></div>
+        <small>Este link aparece na p&#xE1;gina de fotografias. Deixe em branco para ocult&#xE1;-lo.</small>
+      </form>
       <section id="photo-library" class="video-library photo-library" hidden aria-label="Fotografias do site">
         <div class="video-library-heading"><p class="eyebrow">FOTOGRAFIAS DO SITE</p><span id="photo-count"></span></div>
         <div id="photo-list" class="video-list photo-list"></div>
       </section>
       <p id="photo-limit-note" class="video-limit-note" hidden>A galeria j&#xE1; tem 10 fotos. Remova uma para adicionar outra.</p>
       <form id="photo-upload-form" class="upload-box photo-upload-box">
-        <label for="photo-title">T&#xED;tulo da foto</label>
-        <input id="photo-title" name="title" type="text" maxlength="100" placeholder="Ex.: Retratos na luz do fim da tarde" required>
-        <label for="photo-description">Descri&#xE7;&#xE3;o (opcional)</label>
-        <textarea id="photo-description" name="description" maxlength="300" rows="3" placeholder="Conte brevemente o conceito ou o servi&#xE7;o mostrado"></textarea>
         <label for="photo-file" class="file-label"><span class="upload-symbol">+</span><strong>Escolha sua foto</strong><small>JPG, PNG ou WebP · at&#xE9; 30 MB · m&#xE1;ximo de 10 fotos</small></label>
         <input id="photo-file" name="photo" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" required>
         <div id="selected-photo" class="selected-file" hidden></div>

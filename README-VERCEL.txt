@@ -24,7 +24,8 @@ PAINEL E VIDEOS
 PAGINA DE FOTOGRAFIAS
 - A pagina publica /fotografias apresenta o portfolio do fotografo parceiro da Yohana.
 - A fotografia pode ser adicionada a campanhas com Yohana como servico adicional; quando escolhida, o investimento do fotografo e somado ao orcamento total conforme o escopo.
-- No painel /admin, adicione ate 10 fotos JPG, PNG ou WebP (ate 30 MB cada), com titulo obrigatorio e descricao opcional.
+- No painel /admin, adicione ate 10 fotos JPG, PNG ou WebP (ate 30 MB cada). Cada posicao usa uma chamada e uma descricao editorial exclusivas.
+- Cadastre ou altere o Instagram do fotografo no mesmo painel; informe o @ ou o link do perfil.
 - A galeria monta automaticamente as colunas conforme a quantidade de fotos cadastradas, sem cards vazios.
 - Para trocar uma imagem, remova-a no painel e envie a nova. As alteracoes aparecem na pagina publica.
 

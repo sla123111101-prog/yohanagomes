@@ -12,10 +12,22 @@ export default {
     if (request.method !== "GET") return json({ error: "Método não permitido." }, 405);
     try {
       const photos = await readJson("admin/photos.json");
-      const list = Array.isArray(photos) ? photos.slice(0, MAX_PHOTOS) : [];
+      const usedSlots = new Set();
+      const list = (Array.isArray(photos) ? photos.slice(0, MAX_PHOTOS) : []).map((photo) => {
+        let slot = Number(photo.slot);
+        if (!Number.isInteger(slot) || slot < 1 || slot > MAX_PHOTOS || usedSlots.has(slot)) {
+          slot = Array.from({ length: MAX_PHOTOS }, (_, index) => index + 1).find((candidate) => !usedSlots.has(candidate));
+        }
+        usedSlots.add(slot);
+        return { ...photo, slot };
+      }).sort((left, right) => left.slot - right.slot);
       const id = new URL(request.url).searchParams.get("id");
       if (!id) {
-        return json({ photos: list.map(({ id: photoId, title, description, name, updatedAt }) => ({ id: photoId, title, description, name, updatedAt })) });
+        const profile = await readJson("admin/photographer-profile.json");
+        return json({
+          photos: list.map(({ id: photoId, slot, title, description, name, updatedAt }) => ({ id: photoId, slot, title, description, name, updatedAt })),
+          photographerInstagram: profile?.instagram || "",
+        });
       }
       const photo = list.find((item) => item.id === id);
       if (!photo || !/^[A-Za-z0-9_-]{20,30}$/.test(photo.id)) return json({ error: "Foto não encontrada." }, 404);

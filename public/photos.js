@@ -15,38 +15,55 @@ const gallery = document.querySelector("#photo-gallery");
 const emptyState = document.querySelector("#photo-empty");
 document.querySelector("#year").textContent = new Date().getFullYear();
 
+const editorialStories = [
+  ["Retratos com presença", "Imagens que apresentam as pessoas por trás da marca com naturalidade e personalidade."],
+  ["Produtos em primeiro plano", "Luz e composição destacam formas, materiais e detalhes de cada produto."],
+  ["Cenas que contam histórias", "A fotografia aproxima marcas do cotidiano e cria imagens fáceis de reconhecer."],
+  ["Beleza em cada detalhe", "Texturas, cores e enquadramentos constroem uma linguagem visual para projetos de beleza."],
+  ["A identidade mora nos detalhes", "Um olhar atento valoriza acabamentos e elementos que tornam cada marca única."],
+  ["Um cenário para cada ideia", "Locações e composição ajudam a traduzir o conceito de cada produção."],
+  ["Movimento que dá vida à imagem", "Registros espontâneos capturam gestos e momentos com ritmo e intenção."],
+  ["Luz natural, olhar autoral", "A luz e o ambiente criam imagens acolhedoras, sem perder a força da marca."],
+  ["Conceito em cada enquadramento", "Da referência à imagem final, cada escolha visual acompanha a proposta da campanha."],
+  ["Sua próxima campanha em imagens", "Um portfólio aberto a novas ideias, projetos e narrativas visuais para marcas."]
+];
+const photographerInstagram = document.querySelector("#photographer-instagram");
+
 function renderPhotos(photos) {
   gallery.replaceChildren();
   const list = Array.isArray(photos) ? photos.slice(0, 10) : [];
   emptyState.hidden = list.length > 0;
   gallery.hidden = list.length === 0;
-  gallery.classList.toggle("photo-gallery-grid-single", list.length === 1);
-  for (const photo of list) {
+  list.forEach((photo, index) => {
+    const slot = Math.min(10, Math.max(1, Number(photo.slot) || index + 1));
+    const [titleText, descriptionText] = editorialStories[slot - 1];
+    const article = document.createElement("article");
+    article.className = "photo-story";
     const figure = document.createElement("figure");
-    figure.className = "photo-gallery-card";
+    figure.className = "photo-story-image";
     const image = document.createElement("img");
     image.src = `/api/photos?id=${encodeURIComponent(photo.id)}&v=${encodeURIComponent(photo.updatedAt || "")}`;
-    image.alt = photo.title ? `${photo.title} — fotografia do portfólio` : "Fotografia do portfólio do fotógrafo parceiro";
+    image.alt = titleText;
     image.loading = "lazy";
     image.decoding = "async";
-    image.addEventListener("error", () => figure.remove(), { once: true });
+    image.addEventListener("error", () => article.remove(), { once: true });
     figure.append(image);
-    if (photo.title || photo.description) {
-      const caption = document.createElement("figcaption");
-      if (photo.title) {
-        const title = document.createElement("strong");
-        title.textContent = photo.title;
-        caption.append(title);
-      }
-      if (photo.description) {
-        const description = document.createElement("p");
-        description.textContent = photo.description;
-        caption.append(description);
-      }
-      figure.append(caption);
-    }
-    gallery.append(figure);
-  }
+    const figureIndex = document.createElement("figcaption");
+    figureIndex.textContent = `PORTFÓLIO FOTOGRÁFICO · ${String(slot).padStart(2, "0")}`;
+    figure.append(figureIndex);
+    const copy = document.createElement("div");
+    copy.className = "photo-story-copy";
+    const eyebrow = document.createElement("p");
+    eyebrow.className = "eyebrow";
+    eyebrow.textContent = `FOTOGRAFIA ${String(slot).padStart(2, "0")} / 10`;
+    const title = document.createElement("h2");
+    title.textContent = titleText;
+    const description = document.createElement("p");
+    description.textContent = descriptionText;
+    copy.append(eyebrow, title, description);
+    article.append(figure, copy);
+    gallery.append(article);
+  });
 }
 
 fetch("/api/photos", { cache: "no-store" })
@@ -54,5 +71,13 @@ fetch("/api/photos", { cache: "no-store" })
     if (!response.ok) throw new Error("Não foi possível carregar a galeria.");
     return response.json();
   })
-  .then((data) => renderPhotos(data.photos))
+  .then((data) => {
+    renderPhotos(data.photos);
+    if (data.photographerInstagram) {
+      photographerInstagram.href = data.photographerInstagram;
+      const handle = new URL(data.photographerInstagram).pathname.split("/").filter(Boolean)[0];
+      photographerInstagram.textContent = `Instagram · @${handle} ↗`;
+      photographerInstagram.hidden = false;
+    }
+  })
   .catch(() => renderPhotos([]));
