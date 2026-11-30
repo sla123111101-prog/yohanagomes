@@ -240,12 +240,12 @@ document.querySelector("#photographer-profile-form").addEventListener("submit", 
 document.querySelector("#video-list").addEventListener("click", async (event) => {
   const button = event.target.closest("[data-remove-video]");
   if (!button) return;
-  if (!window.confirm("Remover este vídeo do carrossel?")) return;
+  if (!window.confirm("Remover este vídeo do seu site?")) return;
   button.disabled = true;
   try {
     const result = await post("video-delete", { id: button.dataset.removeVideo });
     renderDashboard(result.videos, setupConfiguredNow);
-    showNotice("Vídeo removido do carrossel.", "success");
+    showNotice("Vídeo removido do seu site.", "success");
   } catch (error) {
     showNotice(error.message);
     button.disabled = false;
@@ -298,7 +298,7 @@ document.querySelector("#upload-form").addEventListener("submit", async (event) 
     progress.hidden = true;
     clearNotice();
     renderDashboard(result.videos, setupConfiguredNow);
-    showNotice("Vídeo adicionado ao carrossel do site.", "success");
+    showNotice("Vídeo adicionado ao seu site.", "success");
   } catch (error) {
     showNotice(error.message);
   } finally {
@@ -320,12 +320,12 @@ photoInput.addEventListener("change", () => {
 
 document.querySelector("#photo-list").addEventListener("click", async (event) => {
   const button = event.target.closest("[data-remove-photo]");
-  if (!button || !window.confirm("Remover esta foto da galeria do site?")) return;
+  if (!button || !window.confirm("Remover esta foto do seu site?")) return;
   button.disabled = true;
   try {
     const result = await post("photo-delete", { id: button.dataset.removePhoto });
     renderDashboard(currentVideos, setupConfiguredNow, result.photos);
-    showNotice("Foto removida da galeria.", "success");
+    showNotice("Foto removida do site.", "success");
   } catch (error) {
     showNotice(error.message);
     button.disabled = false;
@@ -342,7 +342,7 @@ document.querySelector("#photo-upload-form").addEventListener("submit", async (e
     return;
   }
   if (currentPhotos.length >= MAX_PHOTOS) {
-    showNotice("A galeria já tem 10 fotos. Remova uma antes de adicionar outra.");
+    showNotice("A galeria já tem 10 fotos. Exclua uma antes de adicionar outra.");
     return;
   }
   const extension = file.name.toLowerCase().split(".").pop();
@@ -373,7 +373,7 @@ document.querySelector("#photo-upload-form").addEventListener("submit", async (e
     selectedPhoto.hidden = true;
     photoProgress.hidden = true;
     renderDashboard(currentVideos, setupConfiguredNow, result.photos);
-    showNotice("Foto publicada na galeria do site.", "success");
+    showNotice("Foto publicada no seu site.", "success");
   } catch (error) {
     showNotice(error.message);
   } finally {
