@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#f6f3ed">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
-  <link rel="stylesheet" href="/admin/admin.css?v=photo-manager-4">
+  <link rel="stylesheet" href="/admin/admin.css?v=photo-manager-5">
   <script src="/admin/admin.js?v=photo-manager-4" defer></script>
   <title>Admin | Yohana Gomes</title>
 </head>
@@ -28,7 +28,7 @@
         <small class="field-hint">Use pelo menos 12 caracteres.</small>
         <label for="setup-confirm">Repita a senha</label>
         <input id="setup-confirm" name="confirmPassword" type="password" minlength="12" maxlength="256" autocomplete="new-password" required>
-        <button class="primary-button" type="submit">Criar senha e entrar <span>&#x2197;</span></button>
+        <button class="primary-button" type="submit">Criar senha e entrar <span class="external-arrow" aria-hidden="true"></span></button>
       </form>
     </section>
 
@@ -39,7 +39,7 @@
       <form id="login-form" class="admin-form">
         <label for="login-password">Sua senha</label>
         <input id="login-password" name="password" type="password" autocomplete="current-password" required>
-        <button class="primary-button" type="submit">Entrar <span>&#x2197;</span></button>
+        <button class="primary-button" type="submit">Entrar <span class="external-arrow" aria-hidden="true"></span></button>
       </form>
     </section>
 
@@ -58,7 +58,7 @@
         <input id="video-file" name="video" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" required>
         <div id="selected-file" class="selected-file" hidden></div>
         <progress id="upload-progress" max="100" value="0" hidden></progress>
-        <button class="primary-button" type="submit">Publicar v&#xED;deo <span>&#x2197;</span></button>
+        <button class="primary-button" type="submit">Publicar v&#xED;deo <span class="external-arrow" aria-hidden="true"></span></button>
       </form>
       <div class="admin-divider" aria-hidden="true"></div>
       <p class="intro media-intro">Esta p&#xE1;gina mostra o trabalho do fot&#xF3;grafo parceiro. Nas campanhas com a Yohana, a produ&#xE7;&#xE3;o fotogr&#xE1;fica pode ser inclu&#xED;da no or&#xE7;amento. Cada posi&#xE7;&#xE3;o da galeria tem uma chamada e uma descri&#xE7;&#xE3;o exclusivas. Voc&#xEA; pode publicar at&#xE9; 10 fotos.</p>
@@ -77,7 +77,7 @@
         <input id="photo-file" name="photo" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" required>
         <div id="selected-photo" class="selected-file" hidden></div>
         <progress id="photo-upload-progress" max="100" value="0" hidden></progress>
-        <button class="primary-button" type="submit">Publicar foto <span>&#x2197;</span></button>
+        <button class="primary-button" type="submit">Publicar foto <span class="external-arrow" aria-hidden="true"></span></button>
       </form>
       <p class="storage-note">A senha fica protegida no armazenamento privado da Vercel, em formato de hash. V&#xED;deos e fotos publicados ficam vis&#xED;veis no site.</p>
     </section>
@@ -96,7 +96,7 @@
       </form>
     </dialog>
 
-    <footer class="admin-footer"><a href="/">Voltar ao site &#x2197;</a><span>Yohana Gomes &#xB7; acesso individual</span></footer>
+    <footer class="admin-footer"><a href="/">Voltar ao site <span class="external-arrow" aria-hidden="true"></span></a><span>Yohana Gomes &#xB7; acesso individual</span></footer>
   </main>
 </body>
 </html>

@@ -76,7 +76,11 @@ fetch("/api/photos", { cache: "no-store" })
     if (data.photographerInstagram) {
       photographerInstagram.href = data.photographerInstagram;
       const handle = new URL(data.photographerInstagram).pathname.split("/").filter(Boolean)[0];
-      photographerInstagram.textContent = `Instagram · @${handle} ↗`;
+      photographerInstagram.textContent = `Instagram · @${handle}`;
+      const arrow = document.createElement("span");
+      arrow.className = "external-arrow";
+      arrow.setAttribute("aria-hidden", "true");
+      photographerInstagram.append(arrow);
       photographerInstagram.hidden = false;
     }
   })

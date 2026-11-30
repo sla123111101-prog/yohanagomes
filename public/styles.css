@@ -98,6 +98,11 @@
 .photo-teaser-mark{position:absolute;right:7%;top:16%;width:34%;height:70%;display:grid;place-items:center;border:1px solid #526e6b2b;border-radius:48% 52% 42% 58% / 53% 39% 61% 47%;transform:rotate(9deg);color:#526e6b18}
 .photo-teaser-mark span{position:absolute;inset:12%;border:1px solid #526e6b2b;border-radius:inherit}
 .photo-teaser-mark b{font:italic clamp(18px,3vw,35px)/1.05 var(--serif);text-align:center;transform:rotate(-9deg)}
+.external-arrow{position:relative;display:inline-block;flex:none;width:.8em;height:.8em;color:currentColor;vertical-align:-.08em}
+.external-arrow::before{content:"";position:absolute;left:2%;top:52%;width:82%;height:1.5px;background:currentColor;transform:rotate(-45deg);transform-origin:center}
+.external-arrow::after{content:"";position:absolute;top:1%;right:1%;width:38%;height:38%;border-top:1.5px solid currentColor;border-right:1.5px solid currentColor}
+.contact-option>.external-arrow{width:15px;height:15px;color:var(--teal)}
+.bubble-c .external-arrow{width:.85em;height:.85em}
 @media(max-width:900px){.photo-page-hero{padding:76px 7% 45px}.photo-gallery-section{padding:42px 7% 68px}.photo-story{gap:6%}.photo-teaser{gap:5%}.photo-teaser-mark{right:3%}}
 @media(max-width:650px){.photo-page-hero{padding:61px 7% 38px}.photo-page-hero h1{font-size:clamp(54px,14vw,78px);letter-spacing:-2.5px}.photo-page-hero>p:not(.eyebrow){font-size:13px}.photo-gallery-section{padding:30px 7% 58px}.photo-story{grid-template-columns:1fr;gap:23px;padding:5px 0 35px;margin-bottom:30px}.photo-story-image{height:clamp(330px,108vw,490px)}.photo-story-copy h2{font-size:clamp(38px,11vw,54px)}.photo-story-copy>p:last-child{margin-top:13px;font-size:12px}.photo-page .site-footer{padding-top:0}.photo-teaser{grid-template-columns:1fr;gap:27px;padding-top:61px;padding-bottom:61px}.photo-teaser-copy h2{font-size:clamp(48px,13vw,67px)}.photo-teaser-copy>p:not(.eyebrow){font-size:12px}.photo-teaser-visual{height:clamp(280px,88vw,410px)}.photo-teaser-mark{right:7%;top:auto;bottom:13%;width:55%;height:35%}}
 
