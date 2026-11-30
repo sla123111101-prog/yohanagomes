@@ -79,6 +79,9 @@ fetch('/api/photos', { cache: 'no-store' })
     if (!photo || !photoTeaser || !photoTeaserImage) return;
     photoTeaserImage.src = `/api/photos?id=${encodeURIComponent(photo.id)}&v=${encodeURIComponent(photo.updatedAt || '')}`;
     photoTeaserImage.addEventListener('error', () => { photoTeaser.hidden = true; }, { once: true });
+    photoTeaserImage.addEventListener('load', () => {
+      photoTeaser.style.setProperty('--photo-ratio', `${photoTeaserImage.naturalWidth} / ${photoTeaserImage.naturalHeight}`);
+    }, { once: true });
     photoTeaser.hidden = false;
   })
   .catch(() => {});

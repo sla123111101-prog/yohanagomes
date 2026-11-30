@@ -46,6 +46,9 @@ function renderPhotos(photos) {
     image.alt = titleText;
     image.loading = "lazy";
     image.decoding = "async";
+    image.addEventListener("load", () => {
+      figure.style.setProperty("--photo-ratio", `${image.naturalWidth} / ${image.naturalHeight}`);
+    }, { once: true });
     image.addEventListener("error", () => article.remove(), { once: true });
     figure.append(image);
     const figureIndex = document.createElement("figcaption");
