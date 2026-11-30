@@ -15,6 +15,11 @@
 .external-arrow{position:relative;display:inline-block;flex:none;width:.8em;height:.8em;color:currentColor;vertical-align:-.08em}.external-arrow::before{content:"";position:absolute;left:2%;top:52%;width:82%;height:1.5px;background:currentColor;transform:rotate(-45deg);transform-origin:center}.external-arrow::after{content:"";position:absolute;top:1%;right:1%;width:38%;height:38%;border-top:1.5px solid currentColor;border-right:1.5px solid currentColor}
 .admin-brand,.admin-brand:visited{color:var(--ink);text-decoration:none}.admin-brand:hover{color:var(--teal)}
 .upload-box>label.file-label{margin-top:14px}
+:root{--sans:'Futura Book BT',Futura,'Century Gothic',Arial,sans-serif}
+.panel h1{font-family:var(--sans)}
+.dashboard-top h1{font-family:var(--serif)}
+.admin-brand span{font-family:'DM Sans',Arial,sans-serif}
+@font-face{font-family:'Futura Book BT';src:url('/assets/fonts/futura-book-bt.ttf') format('truetype');font-style:normal;font-weight:400;font-display:swap}
 
 .current-video-box video{width:100%;height:auto;max-height:none;aspect-ratio:var(--video-ratio,16/9);object-fit:cover}
 .current-video-box.is-portrait video{width:min(100%,calc(min(55vh,380px)*var(--video-ratio-value,.5625)));height:min(55vh,380px);aspect-ratio:var(--video-ratio,9/16);margin-inline:auto}
