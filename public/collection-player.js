@@ -27,7 +27,7 @@ window.CollectionPlayer = function (container, videos) {
     index = (i + videos.length) % videos.length;
     const item = videos[index];
     video.pause();
-    video.src = item.src || ("/api/media?id=" + encodeURIComponent(item.id) + "&v=" + encodeURIComponent(item.updatedAt || ""));
+    video.src = "/api/media?id=" + encodeURIComponent(item.id) + "&v=" + encodeURIComponent(item.updatedAt || "");
     title.textContent = item.title || "Vídeo";
     count.textContent = (index + 1) + " / " + videos.length;
   }

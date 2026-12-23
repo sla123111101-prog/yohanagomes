@@ -53,15 +53,3 @@
 .managed-video select{min-width:0;max-width:100%;flex:1;padding:6px;border:1px solid var(--line);background:#fffefa;color:var(--ink);font:12px var(--sans)}
 #destination-detail{margin-top:14px;border-top:1px solid var(--line)}
 #delete-niche:disabled{opacity:.5;cursor:not-allowed}
-
-.card-image-manager{display:grid;gap:10px;margin:22px 0}
-.card-image-manager h2,.card-image-manager p{margin:0}
-.card-image-manager h2{font-size:20px}
-.card-image-manager p,.card-image-manager small{color:var(--muted);line-height:1.6}
-.card-image-manager label{font-size:12px;font-weight:600}
-.card-image-manager select,.card-image-manager input[type=file]{width:100%;padding:10px;border:1px solid var(--line);background:#fffefa;color:var(--ink);font:13px var(--sans)}
-#card-crop-controls{display:grid;gap:9px}
-#card-crop-canvas{width:100%;height:auto;display:block;border-radius:8px;touch-action:none;cursor:grab;background:#e5ddd2}
-#card-crop-canvas:active{cursor:grabbing}
-#card-crop-zoom{width:100%;accent-color:#526e64}
-.card-image-manager .quiet-button{justify-self:start}
