@@ -1,6 +1,7 @@
 import { randomBytes, createHash, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
 import { normalizePhotos, nextPhotoSlot } from "../lib/photo-slots.js";
 import { CARD_IDS, CARD_IMAGES_PATH, cardImagePath } from "../lib/card-images.js";
+import { STATIC_NICHES, STATIC_VIDEOS } from "../public/static-videos.js";
 import { HOME_TOPICS, videoDestination } from "../lib/video-topics.js";
 import { promisify } from "node:util";
 import { deleteBlob, readBlob, readJson, writeBytes, writeJson } from "../lib/blob-store.js";
@@ -171,15 +172,63 @@ async function deleteChunks(uploadId, count) {
 }
 
 async function readVideos() {
-  const videos = await readJson(VIDEOS_PATH);
-  if (Array.isArray(videos)) return videos;
-  const legacyVideo = await readJson("admin/current-video.json");
-  return legacyVideo ? [{ ...legacyVideo, title: legacyVideo.title || legacyVideo.name }] : [];
+  const stored = await readJson(VIDEOS_PATH);
+  const legacyVideo = Array.isArray(stored) ? null : await readJson("admin/current-video.json");
+  const videos = Array.isArray(stored) ? stored : legacyVideo ? [{ ...legacyVideo, title: legacyVideo.title || legacyVideo.name }] : [];
+  const ids = new Set(videos.map(video => video.id));
+  const niches = await readNiches();
+  const defaults = STATIC_VIDEOS.map(video => {
+    const targetId = video.collectionId.slice(6);
+    const preset = STATIC_NICHES.find(niche => niche.id === targetId);
+    const target = niches.find(niche => niche.id === targetId)
+      || niches.find(niche => preset && niche.name.trim().toLowerCase() === preset.name.toLowerCase());
+    return target ? { ...video, collectionId: "niche:" + target.id } : video;
+  });
+  return [...videos, ...defaults.filter(video => !ids.has(video.id))].filter(video => !video.deleted);
+}
+
+async function writeVideos(videos, deletedId = "") {
+  const stored = await readJson(VIDEOS_PATH);
+  const tombstones = Array.isArray(stored) ? stored.filter(video => video.deleted) : [];
+  if (STATIC_VIDEOS.some(video => video.id === deletedId)) tombstones.push({ id: deletedId, deleted: true });
+  await writeJson(VIDEOS_PATH, [...videos, ...tombstones]);
 }
 
 async function readNiches() {
-  const niches = await readJson(NICHES_PATH);
-  return Array.isArray(niches) ? niches : [];
+  const stored = await readJson(NICHES_PATH);
+  if (Number.isInteger(stored?.seedVersion) && stored.seedVersion >= 2 && Array.isArray(stored.items)) {
+    const niches = [...stored.items];
+    const introduced = {
+      "preset-beauty-aesthetics": 3,
+      "preset-experiences": 3,
+      "preset-fitness-wellness": 4,
+      "preset-nutrition-supplements": 5,
+      "preset-fashion-accessories": 6,
+      "preset-technology": 7,
+      "preset-health": 7,
+    };
+    for (const preset of STATIC_NICHES) {
+      if ((introduced[preset.id] || 0) <= stored.seedVersion) continue;
+      if (!niches.some(niche => niche.id === preset.id || niche.name.trim().toLowerCase() === preset.name.toLowerCase())) niches.push(preset);
+    }
+    return niches;
+  }
+  const niches = Array.isArray(stored) ? [...stored] : Array.isArray(stored?.items) ? [...stored.items] : [];
+  const defaults = [
+    { id: "preset-technology", name: "Technology" },
+    { id: "preset-experiences", name: "Experiences & Gastronomy" },
+    { id: "preset-health", name: "Health & Personal Care" },
+    { id: "preset-pets", name: "Pets & Animal Care" },
+    ...STATIC_NICHES,
+  ];
+  for (const niche of defaults) {
+    if (!niches.some(n => n.id === niche.id || n.name.trim().toLowerCase() === niche.name.toLowerCase())) niches.push(niche);
+  }
+  return niches;
+}
+
+async function writeNiches(niches) {
+  await writeJson(NICHES_PATH, { items: niches, seedVersion: 7 });
 }
 
 async function validDestination(id) {
@@ -198,7 +247,7 @@ async function handleGet(request, action) {
     const videos = await readVideos();
     const niches = await readNiches();
     return json({
-      videos: videos.map(({ id, title, updatedAt, collectionId }) => ({ id, title, updatedAt, collectionId: collectionId || "home:intro" })),
+      videos: videos.map(({ id, title, updatedAt, collectionId, src }) => ({ id, title, updatedAt, src, collectionId: collectionId || "home:intro" })),
       niches, homeTopics: HOME_TOPICS, cardImages: await readJson(CARD_IMAGES_PATH) || {},
     });
   }
@@ -345,7 +394,7 @@ async function handlePost(request, action) {
       throw new ApiError(409, "Já existe um nicho com esse nome.");
     }
     niches.push({ id: randomBytes(18).toString("base64url"), name });
-    await writeJson(NICHES_PATH, niches);
+    await writeNiches(niches);
     return json({ ok: true, niches });
   }
 
@@ -358,8 +407,11 @@ async function handlePost(request, action) {
     if (niches.some(n => n.id !== body.id && n.name.toLocaleLowerCase("pt-BR") === name.toLocaleLowerCase("pt-BR"))) {
       throw new ApiError(409, "Já existe um nicho com esse nome.");
     }
+    if (STATIC_NICHES.some(preset => preset.id === body.id || preset.name.toLowerCase() === niches.find(n => n.id === body.id)?.name.trim().toLowerCase())) {
+      await writeVideos(await readVideos());
+    }
     const updated = niches.map(n => n.id === body.id ? { ...n, name } : n);
-    await writeJson(NICHES_PATH, updated);
+    await writeNiches(updated);
     return json({ ok: true, niches: updated });
   }
 
@@ -372,7 +424,7 @@ async function handlePost(request, action) {
       throw new ApiError(409, "Mova ou remova os vídeos deste nicho antes de excluí-lo.");
     }
     const updated = niches.filter(n => n.id !== body.id);
-    await writeJson(NICHES_PATH, updated);
+    await writeNiches(updated);
     return json({ ok: true, niches: updated });
   }
 
@@ -382,7 +434,7 @@ async function handlePost(request, action) {
     const videos = await readVideos();
     if (!videos.some(v => v.id === body.id)) throw new ApiError(404, "Vídeo não encontrado.");
     const updated = videos.map(v => v.id === body.id ? { ...v, collectionId: body.collectionId } : v);
-    await writeJson(VIDEOS_PATH, updated);
+    await writeVideos(updated);
     return json({ ok: true, videos: updated });
   }
 
@@ -430,7 +482,7 @@ async function handlePost(request, action) {
       name: pending.name, chunkCount: pending.chunkCount, updatedAt: new Date().toISOString(),
     };
     const updatedVideos = [...videos, video];
-    await writeJson(VIDEOS_PATH, updatedVideos);
+    await writeVideos(updatedVideos);
     await deleteBlob("admin/current-video.json");
     await deleteBlob(UPLOAD_PATH);
     return json({ ok: true, videos: updatedVideos });
@@ -444,9 +496,9 @@ async function handlePost(request, action) {
     const video = videos.find((item) => item.id === videoId);
     if (!video) throw new ApiError(404, "Este vídeo não está mais na lista.");
     const updatedVideos = videos.filter((item) => item.id !== videoId);
-    await writeJson(VIDEOS_PATH, updatedVideos);
+    await writeVideos(updatedVideos, videoId);
     await deleteBlob("admin/current-video.json");
-    await deleteChunks(video.id, video.chunkCount);
+    if (!video.static) await deleteChunks(video.id, video.chunkCount);
     return json({ ok: true, videos: updatedVideos });
   }
 
