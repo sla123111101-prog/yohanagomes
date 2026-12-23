@@ -15,11 +15,15 @@ CONFIGURAR O CODIGO DE PRIMEIRO ACESSO
 4. Abra /admin/. No primeiro acesso, informe esse codigo e crie uma senha de pelo menos 12 caracteres. O nome Yohana Gomes ja esta definido.
 5. Nos acessos seguintes, basta a senha. Para reabrir o primeiro acesso, confirme a senha atual e informe o mesmo codigo privado.
 
-PAINEL E VIDEOS
-- A proprietaria pode adicionar ate 10 videos MP4, WebM ou MOV, de ate 300 MB cada, com um titulo individual.
-- Os videos aparecem na mesma posicao do site e as setas alternam entre eles.
-- O envio e feito em partes menores que o limite de corpo das Vercel Functions.
-- Remova um video na lista do painel para liberar uma vaga.
+PAINEL E VÍDEOS
+- Entre em /admin e escolha um tópico da página principal para adicionar seus vídeos.
+- Para a página /videos, crie um nicho e abra-o para publicar vídeos nele.
+- Cada vídeo pertence a um único destino. É possível movê-lo, removê-lo ou renomear o nicho.
+- Para excluir um nicho, primeiro mova ou remova seus vídeos.
+- Os vídeos antigos permanecem na abertura da página principal. Você pode movê-los pelo painel.
+- Não há limite fixo de nichos ou vídeos no código. O armazenamento e o uso continuam sujeitos aos limites do plano da Vercel.
+- Cada arquivo MP4, WebM ou MOV pode ter até 300 MB. O envio ocorre em partes.
+- O título de cada vídeo é exibido junto ao player.
 
 PAGINA DE FOTOGRAFIAS
 - A pagina publica /fotografias apresenta o portfolio do fotografo parceiro da Yohana.

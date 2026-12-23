@@ -63,10 +63,27 @@ nextVideo?.addEventListener('click', () => showPresentationVideo(presentationVid
 fetch('/api/admin?action=public-status', { cache: 'no-store' })
   .then(response => response.ok ? response.json() : null)
   .then(status => {
-    if (!status?.videos?.length || !videoIntro || !creatorVideo) return;
-    presentationVideos = status.videos;
-    videoIntro.hidden = false;
-    showPresentationVideo(0);
+    if (!status?.videos) return;
+    const introVideos = status.videos.filter(v => !v.collectionId || v.collectionId === 'home:intro');
+    if (introVideos.length && videoIntro && creatorVideo) {
+      presentationVideos = introVideos;
+      videoIntro.hidden = false;
+      showPresentationVideo(0);
+    }
+    for (const topic of (status.homeTopics || [])) {
+      if (topic.id === 'intro') continue;
+      const section = document.getElementById(topic.id);
+      const videos = status.videos.filter(v => v.collectionId === 'home:' + topic.id);
+      if (!section || !videos.length) continue;
+      const slot = document.createElement('div');
+      slot.className = 'topic-video-slot';
+      const label = document.createElement('p');
+      label.className = 'eyebrow';
+      label.textContent = 'VÍDEOS DESTA SEÇÃO';
+      slot.append(label);
+      section.append(slot);
+      window.CollectionPlayer(slot, videos);
+    }
   })
   .catch(() => {});
 

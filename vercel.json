@@ -3,6 +3,8 @@
   "framework": null,
   "outputDirectory": "public",
   "rewrites": [
+    { "source": "/videos", "destination": "/videos.html" },
+    { "source": "/videos/", "destination": "/videos.html" },
     { "source": "/admin", "destination": "/admin.html" },
     { "source": "/admin/", "destination": "/admin.html" },
     { "source": "/fotografias", "destination": "/fotografias.html" },

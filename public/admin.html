@@ -6,8 +6,9 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#f6f3ed">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
-  <link rel="stylesheet" href="/admin/admin.css?v=photo-manager-12">
-  <script src="/admin/admin.js?v=photo-manager-4" defer></script>
+  <link rel="stylesheet" href="/admin/admin.css?v=collections-1">
+  <script src="/admin/video-manager.js?v=collections-1" defer></script>
+  <script src="/admin/admin.js?v=collections-1" defer></script>
   <title>Admin | Yohana Gomes</title>
 </head>
 <body>
@@ -45,16 +46,34 @@
 
     <section id="dashboard-panel" class="panel dashboard" hidden>
       <div class="dashboard-top"><div><p class="eyebrow">PAINEL EXCLUSIVO</p><h1>Oi, Yohana.</h1></div><div class="dashboard-actions"><button id="reset-access-button" class="quiet-button" type="button" hidden>Alterar senha</button><button id="logout-button" class="quiet-button" type="button">Sair da conta</button></div></div>
-      <p class="intro">Adicione at&#xE9; 10 v&#xED;deos ao site. Eles aparecem na página principal do site e o (a) visitante pode navegar por todos eles.</p>
-      <section id="video-library" class="video-library" hidden aria-label="Vídeos do site">
-        <div class="video-library-heading"><p class="eyebrow">V&#xCD;DEOS DO SITE</p><span id="video-count"></span></div>
-        <div id="video-list" class="video-list"></div>
+      <p class="intro">Organize os vídeos por tópico da página principal ou por nicho na página de vídeos.</p>
+      <section class="video-organizer" aria-label="Organização dos vídeos">
+        <h2>Organizar vídeos</h2>
+        <p>Escolha um tópico ou nicho para acessar seus vídeos.</p>
+        <div id="home-destinations" class="destination-list"></div>
+        <h3>Nichos da página de vídeos</h3>
+        <form id="niche-form" class="niche-form">
+          <label for="niche-name">Nome do novo nicho</label>
+          <input id="niche-name" maxlength="80" required placeholder="Ex: Beleza">
+          <button class="quiet-button" type="submit">Criar nicho</button>
+        </form>
+        <div id="niche-destinations" class="destination-list"></div>
+        <div id="destination-detail" hidden>
+          <div class="video-library-heading">
+            <h3 id="destination-title"></h3><button id="close-destination" class="quiet-button" type="button">Fechar seleção</button>
+          </div>
+          <button id="rename-niche" class="quiet-button" type="button" hidden>Renomear nicho</button>
+          <button id="delete-niche" class="quiet-button danger" type="button" hidden>Excluir nicho vazio</button>
+          <section id="video-library" class="video-library" aria-label="Vídeos deste destino">
+            <div class="video-library-heading"><p class="eyebrow">VÍDEOS DESTE DESTINO</p><span id="video-count"></span></div>
+            <div id="video-list" class="video-list"></div>
+          </section>
+        </div>
       </section>
-      <p id="video-limit-note" class="video-limit-note" hidden>O site j&#xE1; tem 10 v&#xED;deos. Remova um para adicionar outro.</p>
-      <form id="upload-form" class="upload-box">
+      <form id="upload-form" class="upload-box" hidden>
         <label for="video-title">T&#xED;tulo deste v&#xED;deo</label>
         <input id="video-title" name="title" type="text" maxlength="100" placeholder="Ex: Minhas unhas para o verão" required>
-        <label for="video-file" class="file-label"><span class="upload-symbol">+</span><strong>Escolha seu v&#xED;deo</strong><small>MP4, WebM ou MOV · m&#xE1;ximo de 300 MB · at&#xE9; 10 v&#xED;deos</small></label>
+        <label for="video-file" class="file-label"><span class="upload-symbol">+</span><strong>Escolha seu v&#xED;deo</strong><small>MP4, WebM ou MOV · máximo de 300 MB</small></label>
         <input id="video-file" name="video" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" required>
         <div id="selected-file" class="selected-file" hidden></div>
         <progress id="upload-progress" max="100" value="0" hidden></progress>

@@ -1,4 +1,5 @@
 import { randomBytes, createHash, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
+import { HOME_TOPICS, videoDestination } from "../lib/video-topics.js";
 import { promisify } from "node:util";
 import { deleteBlob, readBlob, readJson, writeBytes, writeJson } from "../lib/blob-store.js";
 
@@ -9,7 +10,7 @@ const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const SETUP_TTL_MS = 2 * 60 * 60 * 1000;
 const CHUNK_SIZE = 3 * 1024 * 1024;
 const MAX_VIDEO_SIZE = 300 * 1024 * 1024;
-const MAX_VIDEOS = 10;
+const NICHES_PATH = "admin/video-niches.json";
 const MAX_PHOTOS = 10;
 const MAX_PHOTO_SIZE = 30 * 1024 * 1024;
 const MIME_TYPES = new Set(["video/mp4", "video/webm", "video/quicktime"]);
@@ -177,6 +178,18 @@ async function readVideos() {
   return legacyVideo ? [{ ...legacyVideo, title: legacyVideo.title || legacyVideo.name }] : [];
 }
 
+async function readNiches() {
+  const niches = await readJson(NICHES_PATH);
+  return Array.isArray(niches) ? niches : [];
+}
+
+async function validDestination(id) {
+  if (typeof id !== "string") return false;
+  if (HOME_TOPICS.some(topic => id === `home:${topic.id}`)) return true;
+  if (!id.startsWith("niche:")) return false;
+  return (await readNiches()).some(niche => niche.id === id.slice(6));
+}
+
 async function readPhotos() {
   const photos = await readJson(PHOTOS_PATH);
   if (!Array.isArray(photos)) return [];
@@ -194,7 +207,11 @@ async function readPhotos() {
 async function handleGet(request, action) {
   if (action === "public-status") {
     const videos = await readVideos();
-    return json({ videos: videos.map(({ id, title, updatedAt }) => ({ id, title, updatedAt })) });
+    const niches = await readNiches();
+    return json({
+      videos: videos.map(({ id, title, updatedAt, collectionId }) => ({ id, title, updatedAt, collectionId: collectionId || "home:intro" })),
+      niches, homeTopics: HOME_TOPICS,
+    });
   }
   if (action === "status") {
     const account = await readJson(ACCOUNT_PATH);
@@ -207,6 +224,8 @@ async function handleGet(request, action) {
     };
     if (active) {
       result.videos = await readVideos();
+      result.niches = await readNiches();
+      result.homeTopics = HOME_TOPICS;
       result.photos = await readPhotos();
       result.photographerInstagram = (await readJson(PHOTOGRAPHER_PROFILE_PATH))?.instagram || "";
     }
@@ -303,12 +322,59 @@ async function handlePost(request, action) {
     return json({ ok: true, instagram });
   }
 
+  if (action === "niche-create") {
+    await requireSession(request);
+    const name = typeof body.name === "string" ? body.name.trim() : "";
+    if (!name || name.length > 80) throw new ApiError(400, "Informe um nome de até 80 caracteres.");
+    const niches = await readNiches();
+    if (niches.some(n => n.name.toLocaleLowerCase("pt-BR") === name.toLocaleLowerCase("pt-BR"))) {
+      throw new ApiError(409, "Já existe um nicho com esse nome.");
+    }
+    niches.push({ id: randomBytes(18).toString("base64url"), name });
+    await writeJson(NICHES_PATH, niches);
+    return json({ ok: true, niches });
+  }
+
+  if (action === "niche-rename") {
+    await requireSession(request);
+    const name = typeof body.name === "string" ? body.name.trim() : "";
+    if (!name || name.length > 80) throw new ApiError(400, "Informe um nome de até 80 caracteres.");
+    const niches = await readNiches();
+    if (!niches.some(n => n.id === body.id)) throw new ApiError(404, "Nicho não encontrado.");
+    if (niches.some(n => n.id !== body.id && n.name.toLocaleLowerCase("pt-BR") === name.toLocaleLowerCase("pt-BR"))) {
+      throw new ApiError(409, "Já existe um nicho com esse nome.");
+    }
+    const updated = niches.map(n => n.id === body.id ? { ...n, name } : n);
+    await writeJson(NICHES_PATH, updated);
+    return json({ ok: true, niches: updated });
+  }
+
+  if (action === "niche-delete") {
+    await requireSession(request);
+    const niches = await readNiches();
+    if (!niches.some(n => n.id === body.id)) throw new ApiError(404, "Nicho não encontrado.");
+    const videos = await readVideos();
+    if (videos.some(v => videoDestination(v) === `niche:${body.id}`)) {
+      throw new ApiError(409, "Mova ou remova os vídeos deste nicho antes de excluí-lo.");
+    }
+    const updated = niches.filter(n => n.id !== body.id);
+    await writeJson(NICHES_PATH, updated);
+    return json({ ok: true, niches: updated });
+  }
+
+  if (action === "video-move") {
+    await requireSession(request);
+    if (!await validDestination(body.collectionId)) throw new ApiError(400, "Destino inválido.");
+    const videos = await readVideos();
+    if (!videos.some(v => v.id === body.id)) throw new ApiError(404, "Vídeo não encontrado.");
+    const updated = videos.map(v => v.id === body.id ? { ...v, collectionId: body.collectionId } : v);
+    await writeJson(VIDEOS_PATH, updated);
+    return json({ ok: true, videos: updated });
+  }
+
   if (action === "video-init") {
     await requireSession(request);
-    const videos = await readVideos();
-    if (videos.length >= MAX_VIDEOS) {
-      throw new ApiError(409, "O limite de 10 vídeos foi atingido. Remova um vídeo para adicionar outro.");
-    }
+    if (!await validDestination(body.collectionId)) throw new ApiError(400, "Selecione um tópico ou nicho válido.");
     const size = Number(body.size);
     const type = acceptedVideoType(body.type, body.name);
     const title = typeof body.title === "string" ? body.title.trim() : "";
@@ -324,7 +390,7 @@ async function handlePost(request, action) {
     if (oldUpload) await deleteChunks(oldUpload.id, oldUpload.chunkCount);
     const upload = {
       id: randomBytes(18).toString("base64url"), size, type,
-      name: cleanFileName(body.name), title,
+      name: cleanFileName(body.name), title, collectionId: body.collectionId,
       chunkCount: Math.ceil(size / CHUNK_SIZE),
       expiresAt: Date.now() + SETUP_TTL_MS,
     };
@@ -344,11 +410,9 @@ async function handlePost(request, action) {
       await chunk.stream?.cancel();
     }
     const videos = await readVideos();
-    if (videos.length >= MAX_VIDEOS) {
-      throw new ApiError(409, "O limite de 10 vídeos foi atingido. Remova um vídeo antes de concluir o envio.");
-    }
+    if (!await validDestination(pending.collectionId || "home:intro")) throw new ApiError(409, "O destino deste vídeo foi removido.");
     const video = {
-      id: pending.id, title: pending.title, size: pending.size, type: pending.type,
+      id: pending.id, title: pending.title, size: pending.size, type: pending.type, collectionId: pending.collectionId || "home:intro",
       name: pending.name, chunkCount: pending.chunkCount, updatedAt: new Date().toISOString(),
     };
     const updatedVideos = [...videos, video];

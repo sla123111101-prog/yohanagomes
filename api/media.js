@@ -42,7 +42,9 @@ export default {
     }
 
     try {
-      const videos = await readJson("admin/videos.json") || [];
+      const storedVideos = await readJson("admin/videos.json");
+      const legacyVideo = storedVideos === null ? await readJson("admin/current-video.json") : null;
+      const videos = Array.isArray(storedVideos) ? storedVideos : legacyVideo ? [legacyVideo] : [];
       const requestedId = new URL(request.url).searchParams.get("id");
       const video = requestedId ? videos.find((item) => item.id === requestedId) : videos[0];
       if (!video) return response("No video", 404, { "Content-Type": "text/plain; charset=utf-8" });

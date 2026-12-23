@@ -1,6 +1,5 @@
 const API_URL = "/api/admin";
 const CHUNK_SIZE = 3 * 1024 * 1024;
-const MAX_VIDEOS = 10;
 const MAX_PHOTOS = 10;
 const panels = ["setup-panel", "login-panel", "dashboard-panel"];
 const notice = document.querySelector("#notice");
@@ -52,39 +51,7 @@ function renderDashboard(videos, setupConfigured = false, photos = currentPhotos
   showPanel("dashboard-panel");
   document.querySelector("#reset-access-button").hidden = !setupConfigured;
   document.querySelector("#photographer-instagram").value = currentPhotographerInstagram;
-  const library = document.querySelector("#video-library");
-  const listElement = document.querySelector("#video-list");
-  const titleInput = document.querySelector("#video-title");
-  const limitNote = document.querySelector("#video-limit-note");
-  const atLimit = list.length >= MAX_VIDEOS;
-
-  library.hidden = list.length === 0;
-  document.querySelector("#video-count").textContent = `${list.length} / ${MAX_VIDEOS}`;
-  limitNote.hidden = !atLimit;
-  titleInput.disabled = atLimit;
-  uploadInput.disabled = atLimit;
-  uploadButton.disabled = atLimit;
-  document.querySelector(".file-label").classList.toggle("disabled", atLimit);
-  listElement.replaceChildren();
-
-  for (const video of list) {
-    const row = document.createElement("div");
-    row.className = "video-list-item";
-    const copy = document.createElement("div");
-    copy.className = "video-list-copy";
-    const title = document.createElement("strong");
-    title.textContent = video.title || video.name;
-    const detail = document.createElement("small");
-    detail.textContent = `${video.name} · ${Math.max(1, Math.round(video.size / 1024 / 1024))} MB`;
-    const remove = document.createElement("button");
-    remove.className = "quiet-button danger";
-    remove.type = "button";
-    remove.dataset.removeVideo = video.id;
-    remove.textContent = "Remover";
-    copy.append(title, detail);
-    row.append(copy, remove);
-    listElement.append(row);
-  }
+  window.VideoManager.updateVideos(list);
 
   const photoLibrary = document.querySelector("#photo-library");
   const photoList = document.querySelector("#photo-list");
@@ -134,7 +101,10 @@ async function initialize() {
       }
       return;
     }
-    if (status.authenticated) renderDashboard(status.videos, status.setupConfigured, status.photos, status.photographerInstagram);
+    if (status.authenticated) {
+      window.VideoManager.setCatalog(status.niches || [], status.homeTopics || []);
+      renderDashboard(status.videos, status.setupConfigured, status.photos, status.photographerInstagram);
+    }
     else showPanel("login-panel");
   } catch {
     showPanel("login-panel");
@@ -237,21 +207,6 @@ document.querySelector("#photographer-profile-form").addEventListener("submit", 
   }
 });
 
-document.querySelector("#video-list").addEventListener("click", async (event) => {
-  const button = event.target.closest("[data-remove-video]");
-  if (!button) return;
-  if (!window.confirm("Remover este vídeo do seu site?")) return;
-  button.disabled = true;
-  try {
-    const result = await post("video-delete", { id: button.dataset.removeVideo });
-    renderDashboard(result.videos, setupConfiguredNow);
-    showNotice("Vídeo removido do seu site.", "success");
-  } catch (error) {
-    showNotice(error.message);
-    button.disabled = false;
-  }
-});
-
 uploadInput.addEventListener("change", () => {
   const file = uploadInput.files?.[0];
   selectedFile.hidden = !file;
@@ -279,7 +234,7 @@ document.querySelector("#upload-form").addEventListener("submit", async (event) 
   progress.hidden = false;
   progress.value = 0;
   try {
-    const init = await post("video-init", { title, name: file.name, type: file.type, size: file.size });
+    const init = await post("video-init", { title, name: file.name, type: file.type, size: file.size, collectionId: window.VideoManager.selected() });
     const totalChunks = Math.ceil(file.size / CHUNK_SIZE);
     for (let index = 0; index < totalChunks; index += 1) {
       const chunk = file.slice(index * CHUNK_SIZE, Math.min(file.size, (index + 1) * CHUNK_SIZE));
@@ -302,8 +257,7 @@ document.querySelector("#upload-form").addEventListener("submit", async (event) 
   } catch (error) {
     showNotice(error.message);
   } finally {
-    const uploadedCount = Number(document.querySelector("#video-count").textContent.split("/")[0].trim());
-    uploadButton.disabled = uploadedCount >= MAX_VIDEOS;
+    uploadButton.disabled = false;
   }
 });
 
