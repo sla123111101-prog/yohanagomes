@@ -154,3 +154,28 @@
 .featured-brands-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));gap:9px}
 .featured-brands-grid>span{display:flex;flex-direction:column;justify-content:center;min-height:60px;padding:10px 14px;background:#f6f3ed;border:1px solid #cbd6ca;border-radius:9px;color:var(--ink);font-size:14px;font-weight:600;overflow-wrap:anywhere}
 .featured-brands-grid small{font-size:10px;font-weight:400;color:var(--muted);margin-top:3px}
+
+/* Detalhes marítimos discretos */
+.hero-visual::after,.featured-brands::after{
+  content:"";position:absolute;pointer-events:none;background:var(--teal);
+  mask:url("/assets/shell-line.svg") center/contain no-repeat;
+  -webkit-mask:url("/assets/shell-line.svg") center/contain no-repeat;
+}
+.hero-visual::after{width:54px;height:45px;right:2%;bottom:3%;opacity:.48;transform:rotate(18deg);z-index:2}
+.featured-brands{position:relative;overflow:hidden}
+.featured-brands::after{width:56px;height:47px;right:clamp(22px,4vw,55px);top:22px;opacity:.38;transform:rotate(12deg)}
+.stats-section .section-kicker::after{
+  content:"";width:58px;height:16px;background:#c5d3c7;opacity:.55;
+  mask:url("/assets/wave-lines.svg") center/contain no-repeat;
+  -webkit-mask:url("/assets/wave-lines.svg") center/contain no-repeat;
+}
+.site-footer::before{
+  content:"";grid-column:1/-1;width:min(130px,35%);height:20px;background:var(--teal);opacity:.38;
+  mask:url("/assets/wave-lines.svg") center/contain no-repeat;
+  -webkit-mask:url("/assets/wave-lines.svg") center/contain no-repeat;
+}
+@media(max-width:650px){
+  .hero-visual::after{width:37px;height:31px;right:1%;bottom:1%}
+  .featured-brands::after{width:36px;height:30px;top:15px;right:16px}
+  .stats-section .section-kicker::after{display:none}
+}
