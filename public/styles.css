@@ -179,3 +179,12 @@
   .featured-brands::after{width:36px;height:30px;top:15px;right:16px}
   .stats-section .section-kicker::after{display:none}
 }
+
+.coast-panorama{
+  width:100%;height:clamp(85px,15vw,210px);
+  background:#c7d9d1 url("/assets/coast-panorama.svg") center center/cover no-repeat;
+  border-top:1px solid #b4c9bf;border-bottom:1px solid #d6c4ad;
+  pointer-events:none;
+}
+/* A paisagem já traz ondas e espuma em escala visível. */
+.stats-section .section-kicker::after,.site-footer::before{display:none}
