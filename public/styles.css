@@ -146,3 +146,11 @@
 .video-grid-nav button{width:38px;height:38px;border:1px solid #9baea3;border-radius:50%;background:transparent;color:var(--ink);font-size:20px;cursor:pointer}
 .video-grid-nav button:disabled{opacity:.35;cursor:default}
 @media(max-width:600px){.video-grid-card video{border-radius:12px}}
+
+.featured-brands{margin-top:clamp(38px,6vw,85px);padding:clamp(24px,4vw,55px);background:#e1e8df;border-radius:18px}
+.featured-brands .eyebrow{margin-bottom:12px}
+.featured-brands h3{font:500 clamp(36px,4.5vw,64px)/1.05 var(--serif);letter-spacing:-.04em;margin:0 0 26px}
+.featured-brands h3 em{color:var(--brown);font-weight:500}
+.featured-brands-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));gap:9px}
+.featured-brands-grid>span{display:flex;flex-direction:column;justify-content:center;min-height:60px;padding:10px 14px;background:#f6f3ed;border:1px solid #cbd6ca;border-radius:9px;color:var(--ink);font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.featured-brands-grid small{font-size:10px;font-weight:400;color:var(--muted);margin-top:3px}
