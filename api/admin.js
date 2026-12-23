@@ -1,5 +1,6 @@
 import { randomBytes, createHash, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
 import { normalizePhotos, nextPhotoSlot } from "../lib/photo-slots.js";
+import { CARD_IDS, CARD_IMAGES_PATH, cardImagePath } from "../lib/card-images.js";
 import { HOME_TOPICS, videoDestination } from "../lib/video-topics.js";
 import { promisify } from "node:util";
 import { deleteBlob, readBlob, readJson, writeBytes, writeJson } from "../lib/blob-store.js";
@@ -198,7 +199,7 @@ async function handleGet(request, action) {
     const niches = await readNiches();
     return json({
       videos: videos.map(({ id, title, updatedAt, collectionId }) => ({ id, title, updatedAt, collectionId: collectionId || "home:intro" })),
-      niches, homeTopics: HOME_TOPICS,
+      niches, homeTopics: HOME_TOPICS, cardImages: await readJson(CARD_IMAGES_PATH) || {},
     });
   }
   if (action === "status") {
@@ -211,6 +212,7 @@ async function handleGet(request, action) {
       authenticated: Boolean(active),
     };
     if (active) {
+      result.cardImages = await readJson(CARD_IMAGES_PATH) || {};
       result.videos = await readVideos();
       result.niches = await readNiches();
       result.homeTopics = HOME_TOPICS;
@@ -308,6 +310,30 @@ async function handlePost(request, action) {
     if (instagram === null) throw new ApiError(400, "Informe um @ do Instagram ou um link de perfil válido.");
     await writeJson(PHOTOGRAPHER_PROFILE_PATH, { instagram, updatedAt: new Date().toISOString() });
     return json({ ok: true, instagram });
+  }
+
+  if (action === "card-image-update" || action === "card-image-reset") {
+    await requireSession(request);
+    if (!CARD_IDS.includes(body.cardId)) throw new ApiError(400, "Cartão inválido.");
+    const images = await readJson(CARD_IMAGES_PATH) || {};
+    const previous = images[body.cardId];
+    if (action === "card-image-reset") {
+      delete images[body.cardId];
+    } else {
+      if (typeof body.jpeg !== "string" || body.jpeg.length > 3400000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(body.jpeg)) {
+        throw new ApiError(400, "Imagem recortada inválida ou muito grande.");
+      }
+      const bytes = Buffer.from(body.jpeg, "base64");
+      if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) {
+        throw new ApiError(400, "Envie uma imagem JPEG válida.");
+      }
+      const fileId = randomBytes(18).toString("base64url");
+      await writeBytes(cardImagePath(fileId), bytes, "image/jpeg");
+      images[body.cardId] = { fileId, version: fileId };
+    }
+    await writeJson(CARD_IMAGES_PATH, images);
+    if (previous?.fileId) await deleteBlob(cardImagePath(previous.fileId)).catch(() => {});
+    return json({ ok: true, cardImages: images });
   }
 
   if (action === "niche-create") {
