@@ -1,4 +1,5 @@
 import { readBlobBytes, readJson } from "../lib/blob-store.js";
+import { STATIC_VIDEOS } from "../public/static-videos.js";
 
 const CHUNK_SIZE = 3 * 1024 * 1024;
 const MAX_RANGE_SIZE = 3 * 1024 * 1024;
@@ -42,10 +43,12 @@ export default {
     }
 
     try {
+      const requestedId = new URL(request.url).searchParams.get("id");
+      const staticVideo = STATIC_VIDEOS.find(video => video.id === requestedId);
+      if (staticVideo) return Response.redirect(new URL(staticVideo.src, request.url), 307);
       const storedVideos = await readJson("admin/videos.json");
       const legacyVideo = storedVideos === null ? await readJson("admin/current-video.json") : null;
       const videos = Array.isArray(storedVideos) ? storedVideos : legacyVideo ? [legacyVideo] : [];
-      const requestedId = new URL(request.url).searchParams.get("id");
       const video = requestedId ? videos.find((item) => item.id === requestedId) : videos[0];
       if (!video) return response("No video", 404, { "Content-Type": "text/plain; charset=utf-8" });
 

@@ -45,7 +45,7 @@ function renderVideoGrid(section, videos) {
       video.controls = true;
       video.playsInline = true;
       video.preload = "metadata";
-      video.src = "/api/media?id=" + encodeURIComponent(item.id) + "&v=" + encodeURIComponent(item.updatedAt || "");
+      video.src = item.src || ("/api/media?id=" + encodeURIComponent(item.id) + "&v=" + encodeURIComponent(item.updatedAt || ""));
       const title = document.createElement("h3");
       title.textContent = item.title || "Vídeo";
       card.append(video, title);
@@ -77,12 +77,7 @@ function renderVideoGrid(section, videos) {
   resize();
 }
 
-fetch("/api/admin?action=public-status", { cache: "no-store" })
-  .then(response => {
-    if (!response.ok) throw new Error("Falha ao carregar");
-    return response.json();
-  })
-  .then(data => {
+function renderPage(data) {
     status.remove();
     let published = 0;
     for (const niche of data.niches || []) {
@@ -98,5 +93,19 @@ fetch("/api/admin?action=public-status", { cache: "no-store" })
       renderVideoGrid(section, videos);
     }
     if (!published) container.textContent = "Novos vídeos serão publicados em breve.";
+}
+
+fetch("/api/admin?action=public-status", { cache: "no-store" })
+  .then(response => {
+    if (!response.ok) throw new Error("Falha ao carregar");
+    return response.json();
   })
-  .catch(() => { status.textContent = "Não foi possível carregar os vídeos. Tente novamente mais tarde."; });
+  .then(renderPage)
+  .catch(async () => {
+    try {
+      const { STATIC_NICHES, STATIC_VIDEOS } = await import("/static-videos.js");
+      renderPage({ niches: STATIC_NICHES, videos: STATIC_VIDEOS });
+    } catch {
+      status.textContent = "Não foi possível carregar os vídeos. Tente novamente mais tarde.";
+    }
+  });

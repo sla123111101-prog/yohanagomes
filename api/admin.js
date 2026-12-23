@@ -4,7 +4,7 @@ import { CARD_IDS, CARD_IMAGES_PATH, cardImagePath } from "../lib/card-images.js
 import { STATIC_NICHES, STATIC_VIDEOS } from "../public/static-videos.js";
 import { HOME_TOPICS, videoDestination } from "../lib/video-topics.js";
 import { promisify } from "node:util";
-import { deleteBlob, readBlob, readJson, writeBytes, writeJson } from "../lib/blob-store.js";
+import { deleteBlob, readBlob, readJson, writeBytes, writeJson, StorageUnavailableError } from "../lib/blob-store.js";
 
 const scrypt = promisify(scryptCallback);
 const OWNER_NAME = "Yohana Gomes";
@@ -244,12 +244,17 @@ async function readPhotos() {
 
 async function handleGet(request, action) {
   if (action === "public-status") {
-    const videos = await readVideos();
-    const niches = await readNiches();
-    return json({
-      videos: videos.map(({ id, title, updatedAt, collectionId, src }) => ({ id, title, updatedAt, src, collectionId: collectionId || "home:intro" })),
-      niches, homeTopics: HOME_TOPICS, cardImages: await readJson(CARD_IMAGES_PATH) || {},
-    });
+    try {
+      const videos = await readVideos();
+      const niches = await readNiches();
+      return json({
+        videos: videos.map(({ id, title, updatedAt, collectionId, src }) => ({ id, title, updatedAt, src, collectionId: collectionId || "home:intro" })),
+        niches, homeTopics: HOME_TOPICS, cardImages: await readJson(CARD_IMAGES_PATH) || {},
+      });
+    } catch (error) {
+      if (!(error instanceof StorageUnavailableError)) throw error;
+      return json({ videos: STATIC_VIDEOS, niches: STATIC_NICHES, homeTopics: HOME_TOPICS, cardImages: {}, storageAvailable: false });
+    }
   }
   if (action === "status") {
     const account = await readJson(ACCOUNT_PATH);
@@ -603,6 +608,10 @@ export default {
       return json({ error: "Método não permitido." }, 405, { Allow: "GET, POST, PUT" });
     } catch (error) {
       if (error instanceof ApiError) return json({ error: error.message }, error.status);
+      if (error instanceof StorageUnavailableError) {
+        console.error("Vercel Blob unavailable", error.cause);
+        return json({ error: error.message, code: "STORAGE_UNAVAILABLE" }, 503);
+      }
       console.error("Vercel Admin API error", error);
       return json({ error: "O servidor não conseguiu concluir a solicitação." }, 500);
     }

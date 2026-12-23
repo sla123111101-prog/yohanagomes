@@ -37,7 +37,7 @@ function showPresentationVideo(index) {
   presentationVideoIndex = (index + presentationVideos.length) % presentationVideos.length;
   const video = presentationVideos[presentationVideoIndex];
   creatorVideo.pause();
-  creatorVideo.src = `/api/media?id=${encodeURIComponent(video.id)}&v=${encodeURIComponent(video.updatedAt || '')}`;
+  creatorVideo.src = video.src || `/api/media?id=${encodeURIComponent(video.id)}&v=${encodeURIComponent(video.updatedAt || '')}`;
   if (videoDisplay) {
     videoDisplay.classList.remove('is-portrait');
     videoDisplay.style.removeProperty('--video-ratio');
