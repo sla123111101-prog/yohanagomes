@@ -8,7 +8,7 @@
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <link rel="stylesheet" href="/admin/admin.css?v=collections-1">
   <script src="/admin/video-manager.js?v=collections-1" defer></script>
-  <script src="/admin/admin.js?v=collections-1" defer></script>
+  <script src="/admin/admin.js?v=unlimited-1" defer></script>
   <title>Admin | Yohana Gomes</title>
 </head>
 <body>
@@ -46,7 +46,7 @@
 
     <section id="dashboard-panel" class="panel dashboard" hidden>
       <div class="dashboard-top"><div><p class="eyebrow">PAINEL EXCLUSIVO</p><h1>Oi, Yohana.</h1></div><div class="dashboard-actions"><button id="reset-access-button" class="quiet-button" type="button" hidden>Alterar senha</button><button id="logout-button" class="quiet-button" type="button">Sair da conta</button></div></div>
-      <p class="intro">Adicione até 10 vídeos ao site. Eles aparecem na página principal do site e o (a) visitante pode navegar por todos eles.</p>
+      <p class="intro">Adicione seus vídeos ao site. Eles aparecem no local de sua escolha e o (a) visitante pode navegar por todos eles.</p>
       <section class="video-organizer" aria-label="Organização dos vídeos">
         <h2>Organizar vídeos</h2>
         <p>Escolha um tópico ou nicho para acessar seus vídeos.</p>
@@ -54,7 +54,7 @@
         <h3>Nichos da página de vídeos</h3>
         <form id="niche-form" class="niche-form">
           <label for="niche-name">Nome do novo nicho</label>
-          <input id="niche-name" maxlength="80" required placeholder="Ex: Beleza">
+          <input id="niche-name" required placeholder="Ex: Beleza">
           <button class="quiet-button" type="submit">Criar nicho</button>
         </form>
         <div id="niche-destinations" class="destination-list"></div>
@@ -72,15 +72,15 @@
       </section>
       <form id="upload-form" class="upload-box" hidden>
         <label for="video-title">T&#xED;tulo deste v&#xED;deo</label>
-        <input id="video-title" name="title" type="text" maxlength="100" placeholder="Ex: Minhas unhas para o verão" required>
-        <label for="video-file" class="file-label"><span class="upload-symbol">+</span><strong>Escolha seu v&#xED;deo</strong><small>MP4, WebM ou MOV · máximo de 300 MB</small></label>
+        <input id="video-title" name="title" type="text" placeholder="Ex: Minhas unhas para o verão" required>
+        <label for="video-file" class="file-label"><span class="upload-symbol">+</span><strong>Escolha seu v&#xED;deo</strong><small>MP4, WebM ou MOV</small></label>
         <input id="video-file" name="video" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" required>
         <div id="selected-file" class="selected-file" hidden></div>
         <progress id="upload-progress" max="100" value="0" hidden></progress>
         <button class="primary-button" type="submit">Publicar v&#xED;deo <span class="external-arrow" aria-hidden="true"></span></button>
       </form>
       <div class="admin-divider" aria-hidden="true"></div>
-      <p class="intro media-intro">Esta p&#xE1;gina mostra o trabalho do fot&#xF3;grafo parceiro. Cada posi&#xE7;&#xE3;o da galeria tem uma chamada e uma descri&#xE7;&#xE3;o exclusivas. Voc&#xEA; pode publicar at&#xE9; 10 fotos.</p>
+      <p class="intro media-intro">Esta p&#xE1;gina mostra o trabalho do fot&#xF3;grafo parceiro. Cada posi&#xE7;&#xE3;o da galeria tem uma chamada e uma descri&#xE7;&#xE3;o exclusivas.</p>
       <form id="photographer-profile-form" class="photographer-profile-form">
         <label for="photographer-instagram">Instagram do fot&#xF3;grafo</label>
         <div class="photographer-profile-controls"><input id="photographer-instagram" name="instagram" type="text" maxlength="120" placeholder="@perfil ou link do Instagram"><button class="quiet-button" type="submit">Salvar perfil</button></div>
@@ -90,9 +90,12 @@
         <div class="video-library-heading"><p class="eyebrow">FOTOGRAFIAS DO SITE</p><span id="photo-count"></span></div>
         <div id="photo-list" class="video-list photo-list"></div>
       </section>
-      <p id="photo-limit-note" class="video-limit-note" hidden>A galeria j&#xE1; tem 10 fotos. Remova uma para adicionar outra.</p>
       <form id="photo-upload-form" class="upload-box photo-upload-box">
-        <label for="photo-file" class="file-label"><span class="upload-symbol">+</span><strong>Escolha sua foto</strong><small>JPG, PNG ou WebP · at&#xE9; 30 MB · m&#xE1;ximo de 10 fotos</small></label>
+        <label for="photo-title">Título da fotografia (opcional)</label>
+        <input id="photo-title" type="text" placeholder="Título da fotografia">
+        <label for="photo-description">Descrição (opcional)</label>
+        <textarea id="photo-description" rows="3" placeholder="Descreva a fotografia"></textarea>
+        <label for="photo-file" class="file-label"><span class="upload-symbol">+</span><strong>Escolha sua foto</strong><small>JPG, PNG ou WebP</small></label>
         <input id="photo-file" name="photo" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" required>
         <div id="selected-photo" class="selected-file" hidden></div>
         <progress id="photo-upload-progress" max="100" value="0" hidden></progress>

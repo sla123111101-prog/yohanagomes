@@ -22,13 +22,13 @@ PAINEL E VÍDEOS
 - Para excluir um nicho, primeiro mova ou remova seus vídeos.
 - Os vídeos antigos permanecem na abertura da página principal. Você pode movê-los pelo painel.
 - Não há limite fixo de nichos ou vídeos no código. O armazenamento e o uso continuam sujeitos aos limites do plano da Vercel.
-- Cada arquivo MP4, WebM ou MOV pode ter até 300 MB. O envio ocorre em partes.
+- Arquivos MP4, WebM ou MOV são enviados em partes, sem limite fixo de tamanho definido pelo site.
 - O título de cada vídeo é exibido junto ao player.
 
 PAGINA DE FOTOGRAFIAS
 - A pagina publica /fotografias apresenta o portfolio do fotografo parceiro da Yohana.
 - A fotografia pode ser adicionada a campanhas com Yohana como servico adicional; quando escolhida, o investimento do fotografo e somado ao orcamento total conforme o escopo.
-- No painel /admin, adicione ate 10 fotos JPG, PNG ou WebP (ate 30 MB cada). Cada posicao usa uma chamada e uma descricao editorial exclusivas.
+- No painel /admin, adicione fotos JPG, PNG ou WebP sem limite fixo de quantidade ou tamanho definido pelo site. Título e descrição são opcionais.
 - Cadastre ou altere o Instagram do fotografo no mesmo painel; informe o @ ou o link do perfil.
 - A galeria monta automaticamente as colunas conforme a quantidade de fotos cadastradas, sem cards vazios.
 - Para trocar uma imagem, remova-a no painel e envie a nova. As alteracoes aparecem na pagina publica.

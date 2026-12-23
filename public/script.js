@@ -94,6 +94,8 @@ fetch('/api/photos', { cache: 'no-store' })
   .then(data => {
     const photo = data?.photos?.[0];
     if (!photo || !photoTeaser || !photoTeaserImage) return;
+    const count = document.querySelector('#photo-teaser-count');
+    if (count) count.textContent = '01 / ' + String(data.photos.length).padStart(2, '0');
     photoTeaserImage.src = `/api/photos?id=${encodeURIComponent(photo.id)}&v=${encodeURIComponent(photo.updatedAt || '')}`;
     photoTeaserImage.addEventListener('error', () => { photoTeaser.hidden = true; }, { once: true });
     photoTeaserImage.addEventListener('load', () => {

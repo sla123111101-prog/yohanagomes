@@ -31,12 +31,16 @@ const photographerInstagram = document.querySelector("#photographer-instagram");
 
 function renderPhotos(photos) {
   gallery.replaceChildren();
-  const list = Array.isArray(photos) ? photos.slice(0, 10) : [];
+  const list = Array.isArray(photos) ? photos : [];
   emptyState.hidden = list.length > 0;
   gallery.hidden = list.length === 0;
   list.forEach((photo, index) => {
-    const slot = Math.min(10, Math.max(1, Number(photo.slot) || index + 1));
-    const [titleText, descriptionText] = editorialStories[slot - 1];
+    const slot = Math.max(1, Number(photo.slot) || index + 1);
+    const story = editorialStories[slot - 1];
+    const [titleText, descriptionText] = [
+      photo.title || story?.[0] || photo.name?.replace(/\.[^.]+$/, "") || `Fotografia ${index + 1}`,
+      photo.description || (!photo.title ? story?.[1] : "") || "",
+    ];
     const article = document.createElement("article");
     article.className = "photo-story";
     const figure = document.createElement("figure");
@@ -58,7 +62,7 @@ function renderPhotos(photos) {
     copy.className = "photo-story-copy";
     const eyebrow = document.createElement("p");
     eyebrow.className = "eyebrow";
-    eyebrow.textContent = `FOTOGRAFIA ${String(slot).padStart(2, "0")} / 10`;
+    eyebrow.textContent = `FOTOGRAFIA ${String(index + 1).padStart(2, "0")} / ${list.length}`;
     const title = document.createElement("h2");
     title.textContent = titleText;
     const description = document.createElement("p");

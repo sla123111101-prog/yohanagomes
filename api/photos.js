@@ -1,7 +1,7 @@
 import { readBlob, readJson } from "../lib/blob-store.js";
 
 const JSON_HEADERS = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
-const MAX_PHOTOS = 10;
+import { normalizePhotos } from "../lib/photo-slots.js";
 
 function json(data, status = 200) {
   return Response.json(data, { status, headers: JSON_HEADERS });
@@ -12,15 +12,7 @@ export default {
     if (request.method !== "GET") return json({ error: "Método não permitido." }, 405);
     try {
       const photos = await readJson("admin/photos.json");
-      const usedSlots = new Set();
-      const list = (Array.isArray(photos) ? photos.slice(0, MAX_PHOTOS) : []).map((photo) => {
-        let slot = Number(photo.slot);
-        if (!Number.isInteger(slot) || slot < 1 || slot > MAX_PHOTOS || usedSlots.has(slot)) {
-          slot = Array.from({ length: MAX_PHOTOS }, (_, index) => index + 1).find((candidate) => !usedSlots.has(candidate));
-        }
-        usedSlots.add(slot);
-        return { ...photo, slot };
-      }).sort((left, right) => left.slot - right.slot);
+      const list = normalizePhotos(photos);
       const id = new URL(request.url).searchParams.get("id");
       if (!id) {
         const profile = await readJson("admin/photographer-profile.json");

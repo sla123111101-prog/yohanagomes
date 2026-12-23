@@ -1,6 +1,5 @@
 const API_URL = "/api/admin";
 const CHUNK_SIZE = 3 * 1024 * 1024;
-const MAX_PHOTOS = 10;
 const panels = ["setup-panel", "login-panel", "dashboard-panel"];
 const notice = document.querySelector("#notice");
 const uploadInput = document.querySelector("#video-file");
@@ -57,14 +56,10 @@ function renderDashboard(videos, setupConfigured = false, photos = currentPhotos
   const photoList = document.querySelector("#photo-list");
   const photoInput = document.querySelector("#photo-file");
   const photoButton = document.querySelector('#photo-upload-form button[type="submit"]');
-  const photoLimitNote = document.querySelector("#photo-limit-note");
-  const atPhotoLimit = currentPhotos.length >= MAX_PHOTOS;
   photoLibrary.hidden = currentPhotos.length === 0;
-  document.querySelector("#photo-count").textContent = `${currentPhotos.length} / ${MAX_PHOTOS}`;
-  photoLimitNote.hidden = !atPhotoLimit;
-  photoInput.disabled = atPhotoLimit;
-  photoButton.disabled = atPhotoLimit;
-  document.querySelector("#photo-upload-form .file-label").classList.toggle("disabled", atPhotoLimit);
+  document.querySelector("#photo-count").textContent = `${currentPhotos.length} foto(s)`;
+  photoInput.disabled = false;
+  photoButton.disabled = false;
   photoList.replaceChildren();
   for (const [index, photo] of currentPhotos.entries()) {
     const row = document.createElement("div");
@@ -225,10 +220,6 @@ document.querySelector("#upload-form").addEventListener("submit", async (event) 
     showNotice("Informe um título para este vídeo.");
     return;
   }
-  if (file.size > 300 * 1024 * 1024) {
-    showNotice("O vídeo excede o limite de 300 MB.");
-    return;
-  }
 
   uploadButton.disabled = true;
   progress.hidden = false;
@@ -291,14 +282,6 @@ document.querySelector("#photo-upload-form").addEventListener("submit", async (e
   clearNotice();
   const file = photoInput.files?.[0];
   if (!file) return;
-  if (file.size > 30 * 1024 * 1024) {
-    showNotice("A foto excede o limite de 30 MB.");
-    return;
-  }
-  if (currentPhotos.length >= MAX_PHOTOS) {
-    showNotice("A galeria já tem 10 fotos. Exclua uma antes de adicionar outra.");
-    return;
-  }
   const extension = file.name.toLowerCase().split(".").pop();
   const mimeType = file.type || ({ jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp" })[extension];
   if (!["image/jpeg", "image/png", "image/webp"].includes(mimeType)) {
@@ -310,7 +293,11 @@ document.querySelector("#photo-upload-form").addEventListener("submit", async (e
   photoProgress.hidden = false;
   photoProgress.value = 0;
   try {
-    const init = await post("photo-init", { name: file.name, type: mimeType, size: file.size });
+    const init = await post("photo-init", {
+      name: file.name, type: mimeType, size: file.size,
+      title: document.querySelector("#photo-title").value.trim(),
+      description: document.querySelector("#photo-description").value.trim(),
+    });
     const totalChunks = Math.ceil(file.size / CHUNK_SIZE);
     for (let index = 0; index < totalChunks; index += 1) {
       const chunk = file.slice(index * CHUNK_SIZE, Math.min(file.size, (index + 1) * CHUNK_SIZE));
@@ -324,6 +311,8 @@ document.querySelector("#photo-upload-form").addEventListener("submit", async (e
     }
     const result = await post("photo-complete", { uploadId: init.uploadId });
     photoInput.value = "";
+    document.querySelector("#photo-title").value = "";
+    document.querySelector("#photo-description").value = "";
     selectedPhoto.hidden = true;
     photoProgress.hidden = true;
     renderDashboard(currentVideos, setupConfiguredNow, result.photos);
@@ -331,7 +320,7 @@ document.querySelector("#photo-upload-form").addEventListener("submit", async (e
   } catch (error) {
     showNotice(error.message);
   } finally {
-    photoUploadButton.disabled = currentPhotos.length >= MAX_PHOTOS;
+    photoUploadButton.disabled = false;
   }
 });
 

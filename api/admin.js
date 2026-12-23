@@ -1,4 +1,5 @@
 import { randomBytes, createHash, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
+import { normalizePhotos, nextPhotoSlot } from "../lib/photo-slots.js";
 import { HOME_TOPICS, videoDestination } from "../lib/video-topics.js";
 import { promisify } from "node:util";
 import { deleteBlob, readBlob, readJson, writeBytes, writeJson } from "../lib/blob-store.js";
@@ -9,10 +10,7 @@ const SESSION_COOKIE = "yohana_admin_session";
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const SETUP_TTL_MS = 2 * 60 * 60 * 1000;
 const CHUNK_SIZE = 3 * 1024 * 1024;
-const MAX_VIDEO_SIZE = 300 * 1024 * 1024;
 const NICHES_PATH = "admin/video-niches.json";
-const MAX_PHOTOS = 10;
-const MAX_PHOTO_SIZE = 30 * 1024 * 1024;
 const MIME_TYPES = new Set(["video/mp4", "video/webm", "video/quicktime"]);
 const PHOTO_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const ACCOUNT_PATH = "admin/owner-account.json";
@@ -191,17 +189,7 @@ async function validDestination(id) {
 }
 
 async function readPhotos() {
-  const photos = await readJson(PHOTOS_PATH);
-  if (!Array.isArray(photos)) return [];
-  const used = new Set();
-  return photos.slice(0, MAX_PHOTOS).map((photo) => {
-    let slot = Number(photo.slot);
-    if (!Number.isInteger(slot) || slot < 1 || slot > MAX_PHOTOS || used.has(slot)) {
-      slot = Array.from({ length: MAX_PHOTOS }, (_, index) => index + 1).find((candidate) => !used.has(candidate));
-    }
-    used.add(slot);
-    return { ...photo, slot };
-  }).sort((left, right) => left.slot - right.slot);
+  return normalizePhotos(await readJson(PHOTOS_PATH));
 }
 
 async function handleGet(request, action) {
@@ -325,7 +313,7 @@ async function handlePost(request, action) {
   if (action === "niche-create") {
     await requireSession(request);
     const name = typeof body.name === "string" ? body.name.trim() : "";
-    if (!name || name.length > 80) throw new ApiError(400, "Informe um nome de até 80 caracteres.");
+    if (!name) throw new ApiError(400, "Informe um nome para o nicho.");
     const niches = await readNiches();
     if (niches.some(n => n.name.toLocaleLowerCase("pt-BR") === name.toLocaleLowerCase("pt-BR"))) {
       throw new ApiError(409, "Já existe um nicho com esse nome.");
@@ -338,7 +326,7 @@ async function handlePost(request, action) {
   if (action === "niche-rename") {
     await requireSession(request);
     const name = typeof body.name === "string" ? body.name.trim() : "";
-    if (!name || name.length > 80) throw new ApiError(400, "Informe um nome de até 80 caracteres.");
+    if (!name) throw new ApiError(400, "Informe um nome para o nicho.");
     const niches = await readNiches();
     if (!niches.some(n => n.id === body.id)) throw new ApiError(404, "Nicho não encontrado.");
     if (niches.some(n => n.id !== body.id && n.name.toLocaleLowerCase("pt-BR") === name.toLocaleLowerCase("pt-BR"))) {
@@ -378,12 +366,12 @@ async function handlePost(request, action) {
     const size = Number(body.size);
     const type = acceptedVideoType(body.type, body.name);
     const title = typeof body.title === "string" ? body.title.trim() : "";
-    if (!Number.isSafeInteger(size) || size < 1 || size > MAX_VIDEO_SIZE) {
-      throw new ApiError(400, "O vídeo precisa ter entre 1 byte e 300 MB.");
+    if (!Number.isSafeInteger(size) || size < 1) {
+      throw new ApiError(400, "O vídeo precisa ter um tamanho válido e maior que zero.");
     }
     if (!type) throw new ApiError(415, "Envie um vídeo MP4, WebM ou MOV.");
-    if (!title || title.length > 100) {
-      throw new ApiError(400, "Informe um título de até 100 caracteres para este vídeo.");
+    if (!title) {
+      throw new ApiError(400, "Informe um título para este vídeo.");
     }
 
     const oldUpload = await readJson(UPLOAD_PATH);
@@ -439,17 +427,13 @@ async function handlePost(request, action) {
   if (action === "photo-init") {
     await requireSession(request);
     const photos = await readPhotos();
-    if (photos.length >= MAX_PHOTOS) throw new ApiError(409, "O limite de 10 fotos foi atingido. Remova uma foto para adicionar outra.");
-    const usedSlots = new Set(photos.map((photo) => photo.slot));
-    const slot = Array.from({ length: MAX_PHOTOS }, (_, index) => index + 1).find((candidate) => !usedSlots.has(candidate));
+    const slot = nextPhotoSlot(photos);
     const size = Number(body.size);
     const type = String(body.type || "").toLowerCase();
     const title = typeof body.title === "string" ? body.title.trim() : "";
     const description = typeof body.description === "string" ? body.description.trim() : "";
-    if (!Number.isSafeInteger(size) || size < 1 || size > MAX_PHOTO_SIZE) throw new ApiError(400, "A foto precisa ter até 30 MB.");
+    if (!Number.isSafeInteger(size) || size < 1) throw new ApiError(400, "A foto precisa ter um tamanho válido e maior que zero.");
     if (!PHOTO_TYPES.has(type)) throw new ApiError(415, "Envie uma foto JPG, PNG ou WebP.");
-    if (title.length > 100) throw new ApiError(400, "O título pode ter até 100 caracteres.");
-    if (description.length > 300) throw new ApiError(400, "A descrição deve ter até 300 caracteres.");
     const oldUpload = await readJson(PHOTO_UPLOAD_PATH);
     if (oldUpload) await Promise.allSettled(Array.from({ length: oldUpload.chunkCount }, (_, i) => deleteBlob(photoChunkPath(oldUpload.id, i))));
     const upload = {
@@ -473,8 +457,7 @@ async function handlePost(request, action) {
       if (bytes.byteLength !== expectedSize) throw new ApiError(400, "Um bloco da foto ficou incompleto. Selecione-a novamente.");
     }
     const photos = await readPhotos();
-    if (photos.length >= MAX_PHOTOS) throw new ApiError(409, "O limite de 10 fotos foi atingido. Remova uma foto antes de concluir o envio.");
-    const photo = { id: pending.id, title: pending.title, description: pending.description, slot: pending.slot, size: pending.size, type: pending.type, name: pending.name, chunkCount: pending.chunkCount, updatedAt: new Date().toISOString() };
+    const photo = { id: pending.id, title: pending.title, description: pending.description, slot: nextPhotoSlot(photos), size: pending.size, type: pending.type, name: pending.name, chunkCount: pending.chunkCount, updatedAt: new Date().toISOString() };
     const updatedPhotos = [...photos, photo];
     await writeJson(PHOTOS_PATH, updatedPhotos);
     await deleteBlob(PHOTO_UPLOAD_PATH);
