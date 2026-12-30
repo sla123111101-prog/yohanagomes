@@ -20,7 +20,7 @@ contactDialog?.addEventListener('click', event => {
   if (event.target === contactDialog) contactDialog.close();
 });
 
-document.querySelector('#year').textContent = new Date().getFullYear();
+document.querySelector('#year').textContent = 2027;
 
 const videoIntro = document.querySelector('#video-intro');
 const creatorVideo = document.querySelector('#creator-video');
@@ -37,7 +37,7 @@ function showPresentationVideo(index) {
   presentationVideoIndex = (index + presentationVideos.length) % presentationVideos.length;
   const video = presentationVideos[presentationVideoIndex];
   creatorVideo.pause();
-  creatorVideo.src = `/api/media?id=${encodeURIComponent(video.id)}&v=${encodeURIComponent(video.updatedAt || '')}`;
+  creatorVideo.src = video.src || `/api/media?id=${encodeURIComponent(video.id)}&v=${encodeURIComponent(video.updatedAt || '')}`;
   if (videoDisplay) {
     videoDisplay.classList.remove('is-portrait');
     videoDisplay.style.removeProperty('--video-ratio');
@@ -63,6 +63,16 @@ nextVideo?.addEventListener('click', () => showPresentationVideo(presentationVid
 fetch('/api/admin?action=public-status', { cache: 'no-store' })
   .then(response => response.ok ? response.json() : null)
   .then(status => {
+    for (const [id, entry] of Object.entries(status?.cardImages || {})) {
+      const card = document.querySelector(`[data-card-image="${CSS.escape(id)}"]`);
+      if (!card || !entry.version) continue;
+      const image = document.createElement('img');
+      image.src = '/api/card-image?id=' + encodeURIComponent(id) + '&v=' + encodeURIComponent(entry.version);
+      image.alt = '';
+      image.loading = 'lazy';
+      card.replaceChildren(image);
+      card.classList.add('has-card-photo');
+    }
     if (!status?.videos) return;
     const introVideos = status.videos.filter(v => !v.collectionId || v.collectionId === 'home:intro');
     if (introVideos.length && videoIntro && creatorVideo) {

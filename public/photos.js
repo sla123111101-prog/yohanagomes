@@ -13,7 +13,7 @@ mainNav?.querySelectorAll("a").forEach((link) => link.addEventListener("click", 
 
 const gallery = document.querySelector("#photo-gallery");
 const emptyState = document.querySelector("#photo-empty");
-document.querySelector("#year").textContent = new Date().getFullYear();
+document.querySelector("#year").textContent = 2027;
 
 const editorialStories = [
   ["Retratos com presença", "Imagens que apresentam as pessoas por trás da marca com naturalidade e personalidade."],
